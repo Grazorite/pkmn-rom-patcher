@@ -1,0 +1,236 @@
+/* Curated Sections — horizontally scrollable card rows for discovery UX */
+
+.curated-section {
+    margin-bottom: var(--spacing-xl);
+}
+
+/* Header — flex row with title and "View All" link */
+.curated-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--spacing-md);
+    padding: 0 var(--spacing-xs);
+}
+
+.curated-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.curated-view-all {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    text-decoration: none;
+    padding: 6px var(--spacing-md);
+    border-radius: var(--radius-full);
+    border: 1px solid rgba(240, 147, 251, 0.3);
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(10px);
+    transition: all var(--anim-duration-fast) var(--anim-easing-smooth);
+    white-space: nowrap;
+}
+
+.curated-view-all:hover {
+    background: rgba(240, 147, 251, 0.15);
+    border-color: rgba(240, 147, 251, 0.5);
+    box-shadow: 0 0 8px rgba(240, 147, 251, 0.2);
+    transform: translateX(2px);
+}
+
+.curated-view-all:active {
+    transform: scale(0.97);
+    transition-duration: var(--anim-duration-instant);
+}
+
+.curated-view-all i,
+.curated-view-all svg {
+    flex-shrink: 0;
+    opacity: 0.8;
+    transition: opacity var(--anim-duration-instant) ease;
+}
+
+.curated-view-all:hover i,
+.curated-view-all:hover svg {
+    opacity: 1;
+}
+
+/* Horizontal scroll container */
+.curated-scroll {
+    display: flex;
+    gap: var(--spacing-md);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    padding: var(--spacing-xs) 0 var(--spacing-md);
+    /* Hide scrollbar but keep functionality */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.curated-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+/* Fixed-width card wrapper with scroll snap */
+.curated-card-wrapper {
+    flex: 0 0 240px;
+    width: 240px;
+    scroll-snap-align: start;
+}
+
+/* Constrain hack-card within curated wrapper */
+.curated-card-wrapper .hack-card {
+    width: 100%;
+    height: 100%;
+}
+
+.curated-card-wrapper .hack-card-image {
+    height: 160px;
+}
+
+.curated-card-wrapper .hack-card-content {
+    padding: var(--spacing-md);
+}
+
+.curated-card-wrapper .hack-card-title {
+    font-size: 14px;
+    margin-bottom: var(--spacing-xs);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.curated-card-wrapper .hack-card-author {
+    font-size: 12px;
+    margin-bottom: var(--spacing-sm);
+}
+
+.curated-card-wrapper .hack-card-badges {
+    gap: 4px;
+    margin-bottom: var(--spacing-sm);
+}
+
+.curated-card-wrapper .hack-card-summary {
+    font-size: 12px;
+    -webkit-line-clamp: 2;
+}
+
+/* Mobile (≤768px): touch-friendly scroll with momentum */
+@media (max-width: 768px) {
+    .curated-section {
+        margin-bottom: var(--spacing-lg);
+    }
+
+    .curated-header {
+        padding: 0;
+    }
+
+    .curated-title {
+        font-size: 18px;
+    }
+
+    .curated-view-all {
+        font-size: 12px;
+        padding: 5px var(--spacing-sm);
+    }
+
+    .curated-scroll {
+        gap: var(--spacing-sm);
+        scroll-padding-left: var(--spacing-xs);
+    }
+
+    .curated-card-wrapper {
+        flex: 0 0 200px;
+        width: 200px;
+    }
+
+    .curated-card-wrapper .hack-card-image {
+        height: 130px;
+    }
+
+    .curated-card-wrapper .hack-card-content {
+        padding: var(--spacing-sm);
+    }
+
+    .curated-card-wrapper .hack-card-title {
+        font-size: 13px;
+    }
+
+    .curated-card-wrapper .hack-card-author {
+        font-size: 11px;
+    }
+}
+
+/* Small mobile (≤480px) */
+@media (max-width: 480px) {
+    .curated-section {
+        margin-bottom: var(--spacing-md);
+    }
+
+    .curated-title {
+        font-size: 16px;
+    }
+
+    .curated-scroll {
+        gap: var(--spacing-sm);
+    }
+
+    .curated-card-wrapper {
+        flex: 0 0 180px;
+        width: 180px;
+    }
+
+    .curated-card-wrapper .hack-card-image {
+        height: 110px;
+    }
+
+    .curated-card-wrapper .hack-card-content {
+        padding: var(--spacing-sm);
+    }
+
+    .curated-card-wrapper .hack-card-title {
+        font-size: 12px;
+    }
+
+    .curated-card-wrapper .hack-card-author {
+        font-size: 11px;
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .curated-card-wrapper .hack-card-badges {
+        gap: 3px;
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .curated-card-wrapper .hack-card-summary {
+        font-size: 11px;
+    }
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .curated-view-all {
+        transition: none;
+    }
+
+    .curated-view-all:hover {
+        transform: none;
+    }
+
+    .curated-scroll {
+        scroll-behavior: auto;
+        scroll-snap-type: none;
+    }
+
+    .curated-card-wrapper {
+        scroll-snap-align: unset;
+    }
+}

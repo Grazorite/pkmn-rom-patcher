@@ -230,6 +230,23 @@
     transition: transform var(--anim-duration-normal) var(--anim-easing-smooth);
 }
 
+.filter-active-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--bg-primary);
+    background: var(--primary);
+    border-radius: var(--radius-full, 9999px);
+    margin-left: auto;
+    margin-right: var(--spacing-xs, 4px);
+}
+
 .filter-group.collapsed h4 .collapse-icon {
     transform: rotate(-90deg);
 }

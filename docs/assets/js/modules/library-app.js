@@ -4,6 +4,9 @@ import { SearchManager } from './search.js';
 import { UIManager } from './ui.js';
 import { CacheManager } from './cache.js';
 import { PerformanceMonitor } from './monitor.js';
+import { SortManager } from './sort-manager.js';
+import { FilterBarRenderer } from './filter-bar.js';
+import { CuratedSectionRenderer } from './curated-sections.js';
 
 import { AnimationUtils } from '../utils/animations.js';
 import animationEngine from '../utils/animation-engine.js';
@@ -24,11 +27,15 @@ class ROMLibraryApp {
         this.filteredHacks = [];
         this.searchManager = new SearchManager();
         this.uiManager = new UIManager();
+        this.sortManager = new SortManager();
 
         this.cacheManager = new CacheManager();
         this.performanceMonitor = new PerformanceMonitor();
         this.selectedHack = null;
         this.viewMode = localStorage.getItem('libraryViewMode') || 'card';
+        this.systemColors = null;
+        this.filterBarRenderer = null;
+        this.curatedSectionRenderer = null;
         
         this.init();
     }
@@ -40,6 +47,27 @@ class ROMLibraryApp {
         // Load critical data first
         await this.loadHacks();
         
+        // Load system colors for card accents (non-blocking)
+        try {
+            const systemsData = await configLoader.load('systems.json');
+            if (systemsData) {
+                this.systemColors = systemsData;
+            }
+        } catch (error) {
+            console.warn('Failed to load system colors, using defaults:', error);
+        }
+
+        // Initialize filter bar and curated section renderers (DOM may not exist yet)
+        const filterBarEl = document.getElementById('filterBar');
+        if (filterBarEl) {
+            this.filterBarRenderer = new FilterBarRenderer(filterBarEl);
+        }
+
+        const curatedEl = document.getElementById('curatedSections');
+        if (curatedEl) {
+            this.curatedSectionRenderer = new CuratedSectionRenderer(curatedEl, this.systemColors);
+        }
+
         // Load CDN resources and wait for search dependencies
         await this.loadCDNResources();
         
@@ -55,6 +83,8 @@ class ROMLibraryApp {
         // Defer heavy operations
         requestIdleCallback(() => {
             this.generateFilters();
+            this.renderCuratedSections();
+            this.renderFilterBar();
             this.renderHacks();
             // Apply restored filters after rendering
             const state = StateManager.loadState('library');
@@ -98,24 +128,29 @@ class ROMLibraryApp {
     
     restoreState() {
         const state = StateManager.loadState('library');
+
+        // Always sync form controls to the session state, even when it is empty.
+        // Browsers (notably Firefox) can restore stale control values on refresh.
+        this.restoreSearchState(state);
+        this.restoreSortState();
         if (!state) return;
         
-        // Ensure DOM is ready before restoring state
-        this.restoreSearchState(state);
         this.restoreFilterState(state);
         this.restoreViewState(state);
         this.restoreScrollState(state);
     }
     
     restoreSearchState(state) {
-        if (!state.searchQuery) return;
+        const query = state?.searchQuery || '';
         
         const searchInput = document.getElementById('searchInput');
         if (searchInput) {
-            searchInput.value = state.searchQuery;
+            searchInput.value = query;
             // Trigger input event to ensure search is applied
-            searchInput.dispatchEvent(new Event('input', { bubbles: true }));
-        } else {
+            if (query) {
+                searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        } else if (query) {
             // Retry if DOM not ready
             this.retrySearchRestore = (this.retrySearchRestore || 0) + 1;
             if (this.retrySearchRestore < 5) {
@@ -151,6 +186,26 @@ class ROMLibraryApp {
         }
     }
     
+    restoreSortState() {
+        const savedSort = StateManager.loadState('library_sort');
+        const validKeys = new Set(this.sortManager.getSortOptions().map(o => o.key));
+
+        if (savedSort && validKeys.has(savedSort)) {
+            this.sortManager.setSort(savedSort);
+        } else {
+            if (savedSort) {
+                console.warn(`Invalid saved sort key: "${savedSort}", falling back to "recent"`);
+            }
+            this.sortManager.setSort('recent');
+        }
+
+        // Sync sort select dropdown if it exists
+        const sortSelect = document.getElementById('sortSelect');
+        if (sortSelect) {
+            sortSelect.value = this.sortManager.getCurrentSort();
+        }
+    }
+
     applyRestoredFilters(state) {
         // Apply filters after restoration
         if (state.searchQuery || (state.filters && Object.keys(state.filters).length > 0)) {
@@ -166,6 +221,8 @@ class ROMLibraryApp {
             viewMode: this.viewMode,
             scrollPosition: window.scrollY
         });
+        // Persist sort option separately for clean restore
+        StateManager.saveState('library_sort', this.sortManager.getCurrentSort());
     }
     
     initializeIcons(container) {
@@ -272,6 +329,54 @@ class ROMLibraryApp {
             }, 400));
         }
         
+        // Sort control change listener
+        const sortSelect = document.getElementById('sortSelect');
+        if (sortSelect) {
+            sortSelect.addEventListener('change', (e) => {
+                this.sortManager.setSort(e.target.value);
+                this.renderHacks();
+                this.saveState();
+            });
+        }
+
+        // Filter bar chip click delegation
+        if (this.filterBarRenderer) {
+            this.filterBarRenderer.onChipClick((filterType, filterValue, isActive) => {
+                // Toggle: if active, deactivate; if inactive, activate
+                this.searchManager.setFilter(filterType, filterValue, !isActive);
+                this.updateFilterCheckbox(filterType, filterValue, !isActive);
+                this.applyFilters();
+                this.saveState();
+            });
+
+            this.filterBarRenderer.onClearAll(() => {
+                this.clearAllFilters();
+            });
+        }
+
+        // Curated section card click and "View All" handlers
+        if (this.curatedSectionRenderer) {
+            this.curatedSectionRenderer.onCardClick((hackId) => {
+                this.openDetailPanel(hackId);
+            });
+
+            this.curatedSectionRenderer.onViewAll((sortKey) => {
+                this.sortManager.setSort(sortKey);
+                // Update sort select dropdown if it exists
+                const sortSelectEl = document.getElementById('sortSelect');
+                if (sortSelectEl) {
+                    sortSelectEl.value = sortKey;
+                }
+                this.renderHacks();
+                this.saveState();
+                // Scroll to hack grid
+                const hackGrid = document.getElementById('hackGrid');
+                if (hackGrid) {
+                    hackGrid.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        }
+
         // Save scroll position (less frequently to reduce noise)
         window.addEventListener('scroll', Utils.debounce(() => {
             this.saveState();
@@ -409,11 +514,27 @@ class ROMLibraryApp {
     
     generateFilters() {
         const filters = this.searchManager.generateFilterOptions(this.hacks);
+        const activeByGroup = this.searchManager.getActiveFiltersByGroup();
         Object.keys(filters).forEach(filterType => {
-            this.uiManager.renderFilterOptions(filterType, filters[filterType]);
+            this.uiManager.renderFilterOptions(filterType, filters[filterType], activeByGroup);
         });
     }
     
+    renderCuratedSections() {
+        if (!this.curatedSectionRenderer || this.hacks.length === 0) return;
+
+        this.curatedSectionRenderer.render(this.hacks, (hack, colors) => {
+            return this.uiManager.createHackCard(hack, colors);
+        });
+    }
+
+    renderFilterBar() {
+        if (!this.filterBarRenderer || this.hacks.length === 0) return;
+
+        const filterOptions = this.searchManager.generateFilterOptions(this.hacks);
+        this.filterBarRenderer.render(filterOptions, this.searchManager.activeFilters);
+    }
+
     applyFilters() {
         const searchInput = document.getElementById('searchInput');
         const query = searchInput ? searchInput.value.trim() : '';
@@ -421,12 +542,34 @@ class ROMLibraryApp {
         let baseHacks = query ? this.searchManager.search(query, this.hacks) : [...this.hacks];
         this.filteredHacks = this.searchManager.applyFilters(baseHacks);
         this.uiManager.resetPagination();
+        this.generateFilters();
+        this.syncFilterCheckboxes();
         this.renderHacks();
+
+        // Toggle curated sections visibility based on active filters/search
+        const hasActiveFilters = this.searchManager.getActiveFilterCount() > 0;
+        const hasSearch = query.length > 0;
+        if (this.curatedSectionRenderer) {
+            if (hasActiveFilters || hasSearch) {
+                this.curatedSectionRenderer.hide();
+            } else {
+                this.curatedSectionRenderer.show();
+            }
+        }
+
+        // Update filter bar chip states
+        if (this.filterBarRenderer) {
+            this.filterBarRenderer.update(this.searchManager.activeFilters);
+        }
     }
     
     renderHacks() {
+        // Apply current sort before rendering
+        const sortKey = this.sortManager.getCurrentSort();
+        this.filteredHacks = this.sortManager.sort(this.filteredHacks, sortKey);
+
         // Fast render without icons first
-        this.uiManager.renderHacks(this.filteredHacks, this.viewMode);
+        this.uiManager.renderHacks(this.filteredHacks, this.viewMode, false, this.systemColors);
         
         // Initialize icons after render
         const grid = document.getElementById('hackGrid');
@@ -477,6 +620,15 @@ class ROMLibraryApp {
             checkbox.checked = checked;
         }
     }
+
+    syncFilterCheckboxes() {
+        const activeFilters = this.searchManager.getActiveFilters();
+        Object.entries(activeFilters).forEach(([filterType, values]) => {
+            values.forEach(value => {
+                this.updateFilterCheckbox(filterType, value, true);
+            });
+        });
+    }
     
     clearAllFilters() {
         this.uiManager.clearAllFilterCheckboxes();
@@ -484,8 +636,19 @@ class ROMLibraryApp {
         this.searchManager.clearAllFilters();
         this.filteredHacks = [...this.hacks];
         this.uiManager.resetPagination();
+        this.generateFilters();
         this.renderHacks();
         this.saveState();
+
+        // Show curated sections when all filters cleared
+        if (this.curatedSectionRenderer) {
+            this.curatedSectionRenderer.show();
+        }
+
+        // Reset filter bar chip states
+        if (this.filterBarRenderer) {
+            this.filterBarRenderer.update(this.searchManager.activeFilters);
+        }
     }
     
     openDetailPanel(hackId) {

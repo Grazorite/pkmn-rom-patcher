@@ -47,3 +47,11 @@ Track significant decisions here. Update when new decisions are made.
 - Drawing from [Hackdex](https://www.hackdex.app/) for UX patterns and community features.
 - Maintaining static-site approach rather than adopting Hackdex's Next.js/Supabase stack.
 - Focus areas: discovery UX, submission flow, patch presentation.
+
+## ADR-008: Vitest for Unit and Property-Based Tests (Active)
+
+- Vitest added as dev dependency for unit tests and fast-check property-based tests.
+- Config at `vitest.config.js`, includes `docs/**/*.test.js` and `tests/unit/**/*.test.js`.
+- Complements existing Playwright E2E suite — Playwright for browser tests, Vitest for pure logic.
+- Run via `npx vitest --run` (single execution, no watch mode).
+- Rationale: Lightweight, fast, native ESM support — matches the vanilla JS module architecture.

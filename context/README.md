@@ -1,0 +1,15 @@
+# Project context
+
+The public site is in `docs/`. Keep test fixtures synthetic and separate from the published site. Run Vitest separately from Playwright.
+
+## Discovery checks
+
+Run `node_modules/.bin/vitest run` for the module tests. Playwright ignores the Vitest unit directory. Run the [desktop spec](../tests/integration/discovery-redesign.spec.js) with the Chromium project and the [mobile spec](../tests/mobile/discovery-redesign-mobile.spec.js) with mobile-chrome. Use an isolated local server for the library, JS and CSS. [The fixture helper](../tests/fixtures/discovery-redesign-page.js) provides synthetic manifest data, stubs icons and blocks external requests. No ROM or patch is needed.
+
+Requirement 5.5 in [discovery UX](../.kiro/specs/discovery-ux/requirements.md) covers navigation within the same tab. [StateManager](../docs/assets/js/utils/state-manager.js) intentionally clears state on reload. [Mobile navigation](../docs/assets/css/components/viewport-navigation.css) uses the collapsed icon links.
+
+The library depends on `sort-manager.js`, `filter-bar.js` and `curated-sections.js` in `docs/assets/js/modules/` and `sort-control.css`, `filter-bar.css` and `curated-sections.css` in `docs/assets/css/components/`. Keep these with the corresponding library, HTML and stylesheet changes. Preserve the Vitest config, package manifests and `utils.test.js` when collecting the related changes.
+
+### Firefox refresh regression
+
+In the [discovery test](../tests/integration/discovery-redesign.spec.js), a refresh must clear the query, select Recent, show curated rows and restore recent order on every browser. The library disables browser autocomplete for the two controls and explicitly synchronizes both when restoring state. Keep these checks separate from same-tab navigation and history Back, which should retain active search, sort and filters. With the synthetic catalogue, Quest plus GBA and Completed in Z–A order yields two results before navigating and on return. A refresh restores all ten.

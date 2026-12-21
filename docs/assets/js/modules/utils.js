@@ -101,5 +101,63 @@ export const Utils = {
         const sizes = ['Bytes', 'KB', 'MB', 'GB'];
         const i = Math.floor(Math.log(bytes) / Math.log(k));
         return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    },
+
+    // Extract summary text from changelog markdown
+    // Finds "## Overview" heading, takes first paragraph, strips markdown/HTML, truncates to 120 chars
+    extractSummary(changelog) {
+        try {
+            if (!changelog || typeof changelog !== 'string') return '';
+
+            // Find "## Overview" heading (case-insensitive)
+            const overviewMatch = changelog.match(/^##\s+Overview\s*$/im);
+            if (!overviewMatch) return '';
+
+            // Extract text after the heading until next ## or end
+            const afterHeading = changelog.slice(overviewMatch.index + overviewMatch[0].length);
+            const nextHeadingMatch = afterHeading.match(/^##\s/m);
+            const sectionText = nextHeadingMatch
+                ? afterHeading.slice(0, nextHeadingMatch.index)
+                : afterHeading;
+
+            // Get first non-empty paragraph
+            const paragraphs = sectionText.split(/\n\s*\n/);
+            let firstParagraph = '';
+            for (const p of paragraphs) {
+                const trimmed = p.trim();
+                if (trimmed) {
+                    firstParagraph = trimmed;
+                    break;
+                }
+            }
+
+            if (!firstParagraph) return '';
+
+            // Strip HTML tags
+            let text = firstParagraph.replace(/<[^>]*>/g, '');
+            // Strip markdown headings
+            text = text.replace(/^#{1,6}\s+/gm, '');
+            // Strip bold/italic markers
+            text = text.replace(/(\*{1,3}|_{1,3})/g, '');
+            // Strip inline code backticks
+            text = text.replace(/`+/g, '');
+            // Strip markdown images ![alt](url) — must run before link stripping
+            text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
+            // Strip markdown links [text](url) → text
+            text = text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
+            // Collapse whitespace and newlines
+            text = text.replace(/\s+/g, ' ').trim();
+
+            if (!text) return '';
+
+            // Truncate to 120 characters with ellipsis
+            if (text.length > 120) {
+                return text.slice(0, 120) + '…';
+            }
+
+            return text;
+        } catch {
+            return '';
+        }
     }
 };
