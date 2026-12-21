@@ -94,6 +94,22 @@ export const Utils = {
         };
     },
     
+    // requestIdleCallback with a setTimeout fallback for engines without it
+    // (Safari and WKWebView). Checked on every call, so a late polyfill still wins.
+    // The fallback passes a minimal IdleDeadline with a 50 ms budget.
+    runWhenIdle(callback, options) {
+        if (typeof window.requestIdleCallback === 'function') {
+            return window.requestIdleCallback(callback, options);
+        }
+        return setTimeout(() => {
+            const start = Date.now();
+            callback({
+                didTimeout: false,
+                timeRemaining: () => Math.max(0, 50 - (Date.now() - start))
+            });
+        }, 1);
+    },
+
     // Format file size
     formatFileSize(bytes) {
         if (bytes === 0) return '0 Bytes';

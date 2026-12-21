@@ -3,15 +3,26 @@
 // Runs in the mobile-chrome (Pixel 5) and mobile-safari (iPhone 12) projects.
 // Desktop projects also match this file, so every test skips when !isMobile.
 import { test, expect } from '@playwright/test';
-import { EXPECTED_ORDER } from '../fixtures/discovery-redesign-data.js';
+import { EXPECTED_ORDER, SYSTEM_BY_ID } from '../fixtures/discovery-redesign-data.js';
 import {
     SEL,
     isolateDiscoveryPage,
     gotoLibrary,
+    waitForLibrary,
     curatedIds,
+    expectGridExactly,
     expectGridOrder,
-    chip
+    chip,
+    installAwayPage,
+    gotoAway,
+    historyBack,
+    historyForward,
+    AWAY_URL,
+    LIBRARY_URL
 } from '../fixtures/discovery-redesign-page.js';
+
+// GBC chip, sorted A-Z: syn-bravo, syn-echo, syn-india.
+const GBC_TITLE_AZ = EXPECTED_ORDER['title-az'].filter(id => SYSTEM_BY_ID[id] === 'GBC');
 
 test.use({ serviceWorkers: 'block' });
 
@@ -111,5 +122,69 @@ test.describe('Discovery redesign on mobile', () => {
         await expect(page.locator(SEL.curated)).toBeHidden();
         await expectGridOrder(page, ['syn-echo', 'syn-india', 'syn-bravo'], 3);
         await expect(gbc).toHaveClass(/\bactive\b/);
+    });
+});
+
+async function applyGbcTitleAz(page) {
+    const gbc = chip(page, 'system', 'GBC');
+    await gbc.scrollIntoViewIfNeeded();
+    await gbc.click();
+    await expectGridOrder(page, ['syn-echo', 'syn-india', 'syn-bravo'], 3);
+
+    const select = page.locator(SEL.sortSelect);
+    await select.scrollIntoViewIfNeeded();
+    await select.selectOption('title-az');
+    await expectGridExactly(page, GBC_TITLE_AZ);
+}
+
+async function expectGbcTitleAz(page) {
+    await waitForLibrary(page);
+    await expect(page.locator(SEL.sortSelect)).toHaveValue('title-az');
+    await expect(chip(page, 'system', 'GBC')).toHaveClass(/\bactive\b/);
+    await expect(page.locator(SEL.curated)).toBeHidden();
+    await expect(page.locator('#floatingFilterBtn')).toBeVisible();
+    await expectGridExactly(page, GBC_TITLE_AZ);
+}
+
+test.describe('Discovery redesign on mobile: browser history', () => {
+    test.beforeEach(async ({ page }) => {
+        await installAwayPage(page);
+    });
+
+    test('Back and Forward keep the chip filter, sort and exact results', async ({ page }) => {
+        // History: [away, library, away].
+        await gotoAway(page);
+        await gotoLibrary(page);
+        await applyGbcTitleAz(page);
+        await gotoAway(page);
+
+        await historyBack(page, LIBRARY_URL);
+        await expectGbcTitleAz(page);
+
+        await historyBack(page, AWAY_URL);
+        await historyForward(page, LIBRARY_URL);
+        await expectGbcTitleAz(page);
+    });
+
+    // The established refresh rule covers sort and search, so no chip is applied here.
+    test('refresh after returning resets the sort', async ({ page }) => {
+        await gotoAway(page);
+        await gotoLibrary(page);
+        const select = page.locator(SEL.sortSelect);
+        await select.scrollIntoViewIfNeeded();
+        await select.selectOption('title-az');
+        await expectGridOrder(page, EXPECTED_ORDER['title-az']);
+        await gotoAway(page);
+
+        await historyBack(page, LIBRARY_URL);
+        await waitForLibrary(page);
+        await expect(page.locator(SEL.sortSelect)).toHaveValue('title-az');
+        await expectGridOrder(page, EXPECTED_ORDER['title-az']);
+
+        await page.reload();
+        await waitForLibrary(page);
+        await expect(page.locator(SEL.sortSelect)).toHaveValue('recent');
+        await expect(page.locator(SEL.curated)).toBeVisible();
+        await expectGridOrder(page, EXPECTED_ORDER.recent);
     });
 });

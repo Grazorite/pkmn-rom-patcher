@@ -176,7 +176,7 @@ export class UIManager {
                 .filter(Boolean);
 
             if (imageUrls.length > 0) {
-                requestIdleCallback(() => {
+                Utils.runWhenIdle(() => {
                     imageCache.preloadImages(imageUrls.slice(0, 5)); // Preload first 5 only
                 });
             }

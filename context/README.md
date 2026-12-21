@@ -13,3 +13,9 @@ The library depends on `sort-manager.js`, `filter-bar.js` and `curated-sections.
 ### Firefox refresh regression
 
 In the [discovery test](../tests/integration/discovery-redesign.spec.js), a refresh must clear the query, select Recent, show curated rows and restore recent order on every browser. The library disables browser autocomplete for the two controls and explicitly synchronizes both when restoring state. Keep these checks separate from same-tab navigation and history Back, which should retain active search, sort and filters. With the synthetic catalogue, Quest plus GBA and Completed in Z–A order yields two results before navigating and on return. A refresh restores all ten.
+
+### History and browser compatibility
+
+Back and Forward should preserve the query, sort, both active filters and the ordered card IDs, including changes made after returning. Use the same-origin away page in the fixture for real history traversal. A persisted `pageshow` can precede WebKit clearing autocomplete-off fields. Restore controls from the rendered state without rerunning the search. Stop delayed restoration on input so an intentional clear stays cleared. Ordinary loads and refreshes bypass that recovery.
+
+Use `Utils.runWhenIdle` for deferred library work, icon setup and image preloading. WebKit can lack `requestIdleCallback`. The integration spec simulates both the missing API and late form clearing.

@@ -3,6 +3,7 @@
 // - Blocks every non-local request. The Lucide CDN script is answered with a
 //   no-op stub so icon code paths run without network access. Fuse.js and any
 //   other CDN resource are aborted, so search runs on the app's local fallback.
+// - installAwayPage serves a static same-origin page for history Back/Forward tests.
 // Use together with `test.use({ serviceWorkers: 'block' })` so the service
 // worker cannot answer requests from its cache and bypass these routes.
 import { expect } from '@playwright/test';
@@ -54,6 +55,42 @@ export async function waitForLibrary(page) {
 export async function gotoLibrary(page) {
     await page.goto('/library/');
     await waitForLibrary(page);
+}
+
+// Same-origin page used to leave the library and return through browser history.
+// It shares the library's origin (and so its session storage), has no scripts
+// and makes no further requests.
+export const AWAY_PATH = '/__discovery-history-away__.html';
+export const AWAY_URL = /\/__discovery-history-away__\.html$/;
+export const LIBRARY_URL = /\/library\/(?:[?#].*)?$/;
+const AWAY_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Away</title></head>'
+    + '<body><main id="historyAway">Away from the library</main></body></html>';
+
+export async function installAwayPage(page) {
+    await page.route(
+        url => LOCAL_HOSTS.has(url.hostname) && url.pathname === AWAY_PATH,
+        route => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: AWAY_HTML })
+    );
+}
+
+export async function gotoAway(page) {
+    await page.goto(AWAY_PATH);
+    await expect(page.locator('#historyAway'), 'away page renders').toBeVisible();
+}
+
+/**
+ * Browser Back/Forward, then confirm the history entry. goBack/goForward can
+ * resolve to null (no entry to move to, or no new main-resource response), so
+ * the URL is the check rather than the return value.
+ */
+export async function historyBack(page, expectedUrl) {
+    await page.goBack();
+    await expect(page, 'Back lands on the expected history entry').toHaveURL(expectedUrl);
+}
+
+export async function historyForward(page, expectedUrl) {
+    await page.goForward();
+    await expect(page, 'Forward lands on the expected history entry').toHaveURL(expectedUrl);
 }
 
 export async function gridIds(page) {

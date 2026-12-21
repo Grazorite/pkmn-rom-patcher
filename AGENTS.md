@@ -6,7 +6,7 @@
 
 ## Active Project Status
 
-2026-12-21 — UROMM-02 verified locally. Refresh clears search and sort in Firefox. Same-tab navigation and Back preserve selections. No deployment.
+2026-12-22 — UROMM-03 verified locally. History traversal preserves the search, sort and filters. Refresh resets the library. Offline fixtures only. No deployment.
 
 ## Live Kanban Board
 
@@ -15,6 +15,8 @@
 ### In Progress
 
 ### Done
+
+- [x] UROMM-03 — Cover library Back, Forward and refresh on desktop and mobile.
 
 - [x] UROMM-02 — Fix Firefox restoring stale search and sort controls on library refresh.
 
@@ -25,6 +27,14 @@
 Follow the current request and read the newest log first. Preserve existing edits. Record scope and ownership before work. Verify before completion and archive entries beyond five completed tasks and five handovers.
 
 ## Reverse-Chronological Handover Log
+
+### 2026-12-22 — UROMM-03 History and WebKit compatibility
+
+- **Changed:** Added history cases, an idle scheduling fallback and persisted-page control recovery that respects manual edits.
+- **Verified:** 66 unit and 32 Chrome discovery tests passed, including mobile emulation. On synthetic data Firefox and macOS WKWebView preserved the query, two filters, sort and card order through Back and Forward, then reset all ten cards on reload.
+- **Not verified / known gaps:** No physical mobile device, full Safari suite or live site check.
+- **Next agent should:** Keep the late-clear and intentional-edit regressions together.
+- **Working-tree state:** dev, following 0c9fcd8. Local commit only.
 
 ### 2026-12-21 — UROMM-02 Firefox refresh
 

@@ -20,6 +20,9 @@ import { BasicSearch } from '../utils/basic-search.js';
 
 const ICON_INIT_DELAY_SHORT = 100;
 const ICON_INIT_DELAY_LONG = 1000;
+// WebKit clears autocomplete="off" inputs after a persisted pageshow, on a later
+// task. Re-sync controls on these delays (ms) after the event as well.
+const PAGESHOW_RESYNC_DELAYS = [0, 250];
 
 class ROMLibraryApp {
     constructor() {
@@ -36,6 +39,10 @@ class ROMLibraryApp {
         this.systemColors = null;
         this.filterBarRenderer = null;
         this.curatedSectionRenderer = null;
+        // Search query the rendered grid reflects (set by applyFilters/clearAllFilters).
+        this.appliedQuery = '';
+        // Cancels pending persisted-pageshow resync passes (see scheduleControlResync).
+        this.cancelControlResync = null;
         
         this.init();
     }
@@ -81,7 +88,7 @@ class ROMLibraryApp {
         this.restoreState();
         
         // Defer heavy operations
-        requestIdleCallback(() => {
+        Utils.runWhenIdle(() => {
             this.generateFilters();
             this.renderCuratedSections();
             this.renderFilterBar();
@@ -206,6 +213,49 @@ class ROMLibraryApp {
         }
     }
 
+    // Re-sync now and on each PAGESHOW_RESYNC_DELAYS tick. Any input event on the
+    // search box (the user typing or clearing it) cancels the remaining passes, so
+    // a deliberate edit is never overwritten. A new pageshow replaces the schedule.
+    scheduleControlResync() {
+        if (this.cancelControlResync) this.cancelControlResync();
+
+        const searchInput = document.getElementById('searchInput');
+        const timers = [];
+        const cancel = () => {
+            timers.forEach(clearTimeout);
+            if (searchInput) searchInput.removeEventListener('input', cancel);
+            if (this.cancelControlResync === cancel) this.cancelControlResync = null;
+        };
+        this.cancelControlResync = cancel;
+        if (searchInput) searchInput.addEventListener('input', cancel);
+
+        this.restoreControlsAfterPageShow();
+        PAGESHOW_RESYNC_DELAYS.forEach((delay, i) => {
+            timers.push(setTimeout(() => {
+                this.restoreControlsAfterPageShow();
+                if (i === PAGESHOW_RESYNC_DELAYS.length - 1) cancel();
+            }, delay));
+        });
+    }
+
+    // Re-sync controls to the state the grid already shows, without re-filtering,
+    // so rendered order and pagination are unchanged. A non-empty search value is
+    // left alone: it may be unsaved typing the browser kept.
+    restoreControlsAfterPageShow() {
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput && !searchInput.value && this.appliedQuery) {
+            searchInput.value = this.appliedQuery;
+        }
+
+        const sortSelect = document.getElementById('sortSelect');
+        const currentSort = this.sortManager.getCurrentSort();
+        if (sortSelect && sortSelect.value !== currentSort) {
+            sortSelect.value = currentSort;
+        }
+
+        this.syncFilterCheckboxes();
+    }
+
     applyRestoredFilters(state) {
         // Apply filters after restoration
         if (state.searchQuery || (state.filters && Object.keys(state.filters).length > 0)) {
@@ -227,7 +277,7 @@ class ROMLibraryApp {
     
     initializeIcons(container) {
         // Defer icon initialization to avoid blocking render
-        requestIdleCallback(() => {
+        Utils.runWhenIdle(() => {
             if (typeof window.initIcons === 'function') {
                 window.initIcons();
             } else if (typeof lucide !== 'undefined') {
@@ -376,6 +426,12 @@ class ROMLibraryApp {
                 }
             });
         }
+
+        // Back/forward-cache return: the page and its results are kept, but WebKit
+        // clears autocomplete="off" inputs. Reload and normal loads are not persisted.
+        window.addEventListener('pageshow', (e) => {
+            if (e.persisted) this.scheduleControlResync();
+        });
 
         // Save scroll position (less frequently to reduce noise)
         window.addEventListener('scroll', Utils.debounce(() => {
@@ -538,6 +594,7 @@ class ROMLibraryApp {
     applyFilters() {
         const searchInput = document.getElementById('searchInput');
         const query = searchInput ? searchInput.value.trim() : '';
+        this.appliedQuery = query;
         
         let baseHacks = query ? this.searchManager.search(query, this.hacks) : [...this.hacks];
         this.filteredHacks = this.searchManager.applyFilters(baseHacks);
@@ -633,6 +690,7 @@ class ROMLibraryApp {
     clearAllFilters() {
         this.uiManager.clearAllFilterCheckboxes();
         this.uiManager.clearSearchInput();
+        this.appliedQuery = '';
         this.searchManager.clearAllFilters();
         this.filteredHacks = [...this.hacks];
         this.uiManager.resetPagination();
