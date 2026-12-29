@@ -1,0 +1,72 @@
+/* Sort Control - dropdown in results header */
+
+.sort-control {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.sort-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 500;
+    padding: var(--spacing-sm) var(--spacing-xl) var(--spacing-sm) var(--spacing-md);
+    cursor: pointer;
+    transition: all var(--anim-duration-fast) var(--anim-easing-smooth);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right var(--spacing-sm) center;
+    min-width: 160px;
+}
+
+.sort-select:hover {
+    border-color: rgba(240, 147, 251, 0.5);
+    box-shadow: 0 0 8px rgba(240, 147, 251, 0.2);
+}
+
+.sort-select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 12px rgba(102, 126, 234, 0.3);
+}
+
+.sort-select option {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    padding: var(--spacing-sm);
+}
+
+/* Mobile (≤768px): compact dropdown */
+@media (max-width: 768px) {
+    .sort-select {
+        font-size: 13px;
+        padding: 6px var(--spacing-lg) 6px var(--spacing-sm);
+        min-width: 0;
+        max-width: 140px;
+    }
+}
+
+@media (max-width: 480px) {
+    .sort-control {
+        width: 100%;
+    }
+
+    .sort-select {
+        width: 100%;
+        max-width: none;
+        font-size: 13px;
+    }
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .sort-select {
+        transition: none;
+    }
+}

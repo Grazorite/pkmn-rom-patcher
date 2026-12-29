@@ -23,10 +23,7 @@
                                 window.mobileFilterSheet.toggle();
                             }
                         } else {
-                            const sidebar = document.querySelector('.sidebar');
-                            if (sidebar) {
-                                sidebar.classList.toggle('collapsed');
-                            }
+                            document.getElementById('sidebarToggle')?.click();
                         }
                         clickCount = 0;
                     }, 300);

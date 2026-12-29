@@ -67,6 +67,10 @@ export class ImageLoader {
         }
     }
 
+    unobserve(img) {
+        this.observer?.unobserve(img);
+    }
+
     disconnect() {
         if (this.observer) {
             this.observer.disconnect();

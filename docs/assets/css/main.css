@@ -30,6 +30,9 @@
 
 @import 'components/floating-buttons.css';
 @import 'components/image-fallback.css';
+@import 'components/sort-control.css';
+@import 'components/filter-bar.css';
+@import 'components/curated-sections.css';
 @import 'components/error-page.css';
 @import 'components/home-page.css';
 

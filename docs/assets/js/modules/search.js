@@ -123,6 +123,25 @@ export class SearchManager {
         return active;
     }
 
+    getActiveFilterCount() {
+        let count = 0;
+        Object.values(this.activeFilters).forEach(set => {
+            count += set.size;
+        });
+        return count;
+    }
+
+    getActiveFiltersByGroup() {
+        const groups = new Map();
+        Object.entries(this.activeFilters).forEach(([filterType, set]) => {
+            if (set.size > 0) {
+                groups.set(filterType, set.size);
+            }
+        });
+        return groups;
+    }
+
+
     generateFilterOptions(data) {
         const filters = {
             baseRom: new Map(),

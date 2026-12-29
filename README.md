@@ -33,7 +33,7 @@ A comprehensive ROM patching platform with automated patch management, community
 ### For Users
 
 1. Visit the hosted site
-2. Browse the library or search for patches
+2. Browse the library or search for patches. On small screens, tap the floating filter button to search and select filters. Close the panel to see your results.
 3. Select a patch and upload your ROM file
 4. Download the patched ROM
 

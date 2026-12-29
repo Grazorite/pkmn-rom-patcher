@@ -1,5 +1,28 @@
+/* The library's inline body layout containment otherwise anchors fixed controls
+   to the full page height instead of the viewport. */
+@media (max-width: 768px) {
+    body {
+        contain: style;
+    }
+
+    .nav-sidebar {
+        --z-mobile-nav: var(--z-sidebar);
+    }
+}
+
+html.mobile-filters-open,
+body.mobile-filters-open {
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+.mobile-filters-open .floating-buttons {
+    display: none;
+}
+
 /* Mobile Filter Sheet */
 .mobile-filter-backdrop {
+    pointer-events: none;
     position: fixed;
     top: 0;
     left: 0;
@@ -13,6 +36,8 @@
 }
 
 .mobile-filter-backdrop.open {
+    pointer-events: auto;
+    touch-action: none;
     opacity: 1;
     visibility: visible;
 }
@@ -24,6 +49,9 @@
     width: 80%;
     max-width: 320px;
     height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
     background: var(--bg-secondary);
     z-index: var(--z-mobile-sheets);
     transition: right 0.3s ease;
@@ -48,6 +76,8 @@
 }
 
 .mobile-filter-close {
+    min-width: 44px;
+    min-height: 44px;
     background: none;
     border: none;
     color: var(--text-primary);
@@ -63,5 +93,24 @@
 .mobile-filter-content {
     padding: 1rem;
     overflow-y: auto;
-    height: calc(100vh - 80px);
+    overscroll-behavior: contain;
+    flex: 1;
+}
+
+/* Reparenting the search field must not replay the delayed page entrance. */
+.mobile-filter-content .search-section {
+    animation: none;
+    opacity: 1;
+    transform: none;
+}
+
+.mobile-filter-content .search-input {
+    font-size: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mobile-filter-sheet,
+    .mobile-filter-backdrop {
+        transition: none;
+    }
 }

@@ -1,6 +1,7 @@
 /* Unified Image Display System - Overrides performance.css conflicts */
 
 /* High specificity to override performance.css - Zoom to fit (cover) */
+.curated-card-wrapper .hack-card-image img,
 .hack-grid .hack-card .hack-card-image img,
 .hack-grid.grid-view .hack-card .hack-card-image img {
     object-fit: cover !important;
