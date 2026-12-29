@@ -20,10 +20,11 @@ class MobileFilterSheet {
         // Create sheet
         this.sheet = document.createElement('div');
         this.sheet.className = 'mobile-filter-sheet';
+        this.sheet.inert = true;
         this.sheet.innerHTML = `
             <div class="mobile-filter-header">
                 <h3>Filters</h3>
-                <button class="mobile-filter-close">
+                <button class="mobile-filter-close" aria-label="Close filters">
                     <i data-lucide="x" width="20" height="20"></i>
                 </button>
             </div>
@@ -43,25 +44,24 @@ class MobileFilterSheet {
         const closeBtn = this.sheet.querySelector('.mobile-filter-close');
         closeBtn.addEventListener('click', () => this.close());
         this.backdrop.addEventListener('click', () => this.close());
+        window.matchMedia('(max-width: 768px)').addEventListener('change', event => {
+            if (!event.matches) this.close();
+        });
     }
     
     open() {
         if (this.isOpen) return;
         
-        // Copy sidebar content to mobile sheet
-        const sidebar = document.querySelector('.sidebar');
-        const content = this.sheet.querySelector('.mobile-filter-content');
-        if (sidebar && content) {
-            content.innerHTML = sidebar.innerHTML;
-            // Re-initialize icons in copied content
-            if (typeof lucide !== 'undefined') {
-                lucide.createIcons();
-            }
-        }
-        
+        // Move the live controls so IDs, labels, input listeners and values stay intact.
+        this.sidebarContent = document.querySelector('.sidebar .sidebar-content');
+        if (!this.sidebarContent) return;
+        this.content = this.sheet.querySelector('.mobile-filter-content');
+        this.content.replaceChildren(...this.sidebarContent.childNodes);
+        this.content.scrollTop = 0;
+        this.sheet.inert = false;
         this.backdrop.classList.add('open');
         this.sheet.classList.add('open');
-        document.body.style.overflow = 'hidden';
+        document.body.classList.add('mobile-filters-open');
         this.isOpen = true;
     }
     
@@ -70,7 +70,9 @@ class MobileFilterSheet {
         
         this.backdrop.classList.remove('open');
         this.sheet.classList.remove('open');
-        document.body.style.overflow = '';
+        this.sheet.inert = true;
+        this.sidebarContent.replaceChildren(...this.content.childNodes);
+        document.body.classList.remove('mobile-filters-open');
         this.isOpen = false;
     }
     

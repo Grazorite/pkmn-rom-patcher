@@ -19,3 +19,9 @@ In the [discovery test](../tests/integration/discovery-redesign.spec.js), a refr
 Back and Forward should preserve the query, sort, both active filters and the ordered card IDs, including changes made after returning. Use the same-origin away page in the fixture for real history traversal. A persisted `pageshow` can precede WebKit clearing autocomplete-off fields. Restore controls from the rendered state without rerunning the search. Stop delayed restoration on input so an intentional clear stays cleared. Ordinary loads and refreshes bypass that recovery.
 
 Use `Utils.runWhenIdle` for deferred library work, icon setup and image preloading. WebKit can lack `requestIdleCallback`. The integration spec simulates both the missing API and late form clearing.
+
+### Compact library filters
+
+At 768 CSS pixels and below, [MobileFilterSheet](../docs/assets/js/mobile/mobile-filter-sheet.js) moves the sidebar controls into the sheet. Closing it or widening the viewport returns the same nodes to the sidebar. Keep one search input and one set of checkbox IDs so listeners, labels and restored values stay connected. The [sheet stylesheet](../docs/assets/css/components/mobile-filter-sheet.css) keeps layout containment off the mobile body so fixed controls stay in the viewport.
+
+For [mobile discovery checks](../tests/mobile/discovery-redesign-mobile.spec.js), scroll to Sort first and check the filter button and navigation are still on screen. Open the sheet, search for Quest and tap the GBA label. Expect four cards before filtering and three afterward. Check reopen, desktop resize, Back and reload. Include 320×568 and 568×320 to catch clipping in both orientations.

@@ -1,3 +1,23 @@
+/* The library's inline body layout containment otherwise anchors fixed controls
+   to the full page height instead of the viewport. */
+@media (max-width: 768px) {
+    body {
+        contain: style;
+    }
+
+    .nav-sidebar {
+        --z-mobile-nav: var(--z-sidebar);
+    }
+}
+
+body.mobile-filters-open {
+    overflow: hidden;
+}
+
+.mobile-filters-open .floating-buttons {
+    display: none;
+}
+
 /* Mobile Filter Sheet */
 .mobile-filter-backdrop {
     position: fixed;
@@ -48,6 +68,8 @@
 }
 
 .mobile-filter-close {
+    min-width: 44px;
+    min-height: 44px;
     background: none;
     border: none;
     color: var(--text-primary);
@@ -64,4 +86,15 @@
     padding: 1rem;
     overflow-y: auto;
     height: calc(100vh - 80px);
+}
+
+/* Reparenting the search field must not replay the delayed page entrance. */
+.mobile-filter-content .search-section {
+    animation: none;
+    opacity: 1;
+    transform: none;
+}
+
+.mobile-filter-content .search-input {
+    font-size: 16px;
 }

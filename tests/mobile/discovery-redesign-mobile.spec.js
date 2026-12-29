@@ -3,7 +3,7 @@
 // Runs in the mobile-chrome (Pixel 5) and mobile-safari (iPhone 12) projects.
 // Desktop projects also match this file, so every test skips when !isMobile.
 import { test, expect } from '@playwright/test';
-import { EXPECTED_ORDER, SYSTEM_BY_ID } from '../fixtures/discovery-redesign-data.js';
+import { EXPECTED_ORDER, EXPECTED_RESULTS, SEARCH_TERM, SYSTEM_BY_ID } from '../fixtures/discovery-redesign-data.js';
 import {
     SEL,
     isolateDiscoveryPage,
@@ -45,6 +45,40 @@ test.describe('Discovery redesign on mobile', () => {
 
         await expect(page.locator('.sidebar')).toBeHidden();
         await expect(page.locator('#floatingFilterBtn')).toBeVisible();
+    });
+
+    test('the filter sheet keeps one working search and checkbox set across reopen and resize', async ({ page }) => {
+        await gotoLibrary(page);
+        const trigger = page.locator('#floatingFilterBtn');
+        const sheet = page.locator('.mobile-filter-sheet');
+        const search = sheet.locator(SEL.searchInput);
+        const gba = sheet.locator('#system-GBA');
+
+        await page.locator(SEL.sortSelect).scrollIntoViewIfNeeded();
+        await expect(trigger).toBeInViewport();
+        await expect(page.locator('#navSidebar .nav-collapsed-icon.active')).toBeInViewport();
+        await trigger.tap();
+        await expect(search).toBeInViewport();
+        await expect(page.locator(SEL.searchInput)).toHaveCount(1);
+        await search.fill(SEARCH_TERM);
+        await expectGridExactly(page, EXPECTED_RESULTS.quest);
+
+        await sheet.locator('.filter-group').filter({ has: page.locator('#systemFilters') }).locator('h4').tap();
+        await sheet.locator('label[for="system-GBA"]').tap();
+        await expect(gba).toBeChecked();
+        await expectGridExactly(page, EXPECTED_RESULTS.questGba);
+        await sheet.locator('.mobile-filter-close').tap();
+        await expect(sheet).not.toHaveClass(/\bopen\b/);
+        await expect(chip(page, 'system', 'GBA')).toHaveClass(/\bactive\b/);
+
+        await trigger.tap();
+        await expect(search).toHaveValue(SEARCH_TERM);
+        await expect(gba).toBeChecked();
+        await page.setViewportSize({ width: 1024, height: 768 });
+        await expect(sheet).not.toHaveClass(/\bopen\b/);
+        await expect(page.locator('.sidebar #searchInput')).toHaveValue(SEARCH_TERM);
+        await expect(page.locator('.sidebar #system-GBA')).toBeChecked();
+        await expectGridExactly(page, EXPECTED_RESULTS.questGba);
     });
 
     test('mobile nav exposes the library link', async ({ page }) => {
@@ -149,6 +183,36 @@ async function expectGbcTitleAz(page) {
 test.describe('Discovery redesign on mobile: browser history', () => {
     test.beforeEach(async ({ page }) => {
         await installAwayPage(page);
+    });
+
+    test('Back restores the sheet controls and reload clears them', async ({ page }) => {
+        await gotoLibrary(page);
+        const trigger = page.locator('#floatingFilterBtn');
+        const sheet = page.locator('.mobile-filter-sheet');
+        const search = sheet.locator(SEL.searchInput);
+        const gba = sheet.locator('#system-GBA');
+        const close = sheet.locator('.mobile-filter-close');
+
+        await chip(page, 'system', 'GBA').tap();
+        await trigger.tap();
+        await expect(gba).toBeChecked();
+        await search.fill(SEARCH_TERM);
+        await expectGridExactly(page, EXPECTED_RESULTS.questGba);
+        await close.tap();
+        await gotoAway(page);
+
+        await historyBack(page, LIBRARY_URL);
+        await expectGridExactly(page, EXPECTED_RESULTS.questGba);
+        await trigger.tap();
+        await expect(search).toHaveValue(SEARCH_TERM);
+        await expect(gba).toBeChecked();
+        await close.tap();
+
+        await page.reload();
+        await expectGridExactly(page, EXPECTED_ORDER.recent);
+        await trigger.tap();
+        await expect(search).toHaveValue('');
+        await expect(gba).not.toBeChecked();
     });
 
     test('Back and Forward keep the chip filter, sort and exact results', async ({ page }) => {

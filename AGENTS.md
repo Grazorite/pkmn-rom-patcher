@@ -6,7 +6,7 @@
 
 ## Active Project Status
 
-2026-12-22 — UROMM-03 verified locally. History traversal preserves the search, sort and filters. Refresh resets the library. Offline fixtures only. No deployment.
+2026-12-29 — UROMM-04 verified locally. Compact library filters and navigation stay on screen after scrolling. Back and Forward retain the selection. Reload resets it. Synthetic fixtures only. No deployment.
 
 ## Live Kanban Board
 
@@ -15,6 +15,8 @@
 ### In Progress
 
 ### Done
+
+- [x] [UROMM-04] Verify Firefox and WebKit history and repair the compact library filter sheet.
 
 - [x] UROMM-03 — Cover library Back, Forward and refresh on desktop and mobile.
 
@@ -27,6 +29,14 @@
 Follow the current request and read the newest log first. Preserve existing edits. Record scope and ownership before work. Verify before completion and archive entries beyond five completed tasks and five handovers.
 
 ## Reverse-Chronological Handover Log
+
+### 2026-12-29 — [UROMM-04] Compact filters and browser history
+
+- **Changed:** `mobile-filter-sheet.js` moves live controls between sheet and sidebar. `mobile-filter-sheet.css` keeps navigation and filters on screen. Added two cases in `discovery-redesign-mobile.spec.js`.
+- **Verified:** At 320×568 the filter button moved from below the page fold to y=512. Synthetic runs passed 66 units, 6 smoke, 74 Chrome discovery cases and 16 repeats. Firefox and WKWebView checked desktop and four compact sizes, including history, intentional clears and reload.
+- **Not verified / known gaps:** Playwright Firefox and WebKit binaries absent. No full Safari, physical device or live checks.
+- **Next agent should:** Repeat sheet and history cases on touch hardware when authorized.
+- **Working-tree state:** Local dev following 2dfc920. No push.
 
 ### 2026-12-22 — UROMM-03 History and WebKit compatibility
 
