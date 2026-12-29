@@ -44,12 +44,12 @@ function splitHtml(html) {
 }
 
 function parseChips(html) {
-    const re = /<button class="tag-chip( active)?" data-filter-type="([^"]+)" data-filter-value="([^"]*)">/g;
+    const re = /<button class="tag-chip( active)?" data-filter-type="([^"]+)" data-filter-value="([^"]*)" aria-pressed="(?:true|false)">/g;
     return [...html.matchAll(re)].map(([, active, type, value]) => ({ type, value, active: Boolean(active) }));
 }
 
 function parseRemovable(html) {
-    const re = /<button class="tag-chip active removable" data-filter-type="([^"]+)" data-filter-value="([^"]*)">/g;
+    const re = /<button class="tag-chip active removable" data-filter-type="([^"]+)" data-filter-value="([^"]*)" aria-label="Remove \2 filter">/g;
     return [...html.matchAll(re)].map(([, type, value]) => ({ type, value }));
 }
 

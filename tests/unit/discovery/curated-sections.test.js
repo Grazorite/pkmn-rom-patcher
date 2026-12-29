@@ -184,6 +184,22 @@ describe('CuratedSectionRenderer click delegation (Req 4.4, 4.5)', () => {
         expect(event.preventDefault).toHaveBeenCalled();
     });
 
+    it('binds once across rerenders and leaves badge clicks to the filter handler', () => {
+        const { container, renderer } = rendered();
+        const onCard = vi.fn();
+        const onViewAll = vi.fn();
+        renderer.onCardClick(onCard);
+        renderer.onViewAll(onViewAll);
+        renderer.render([...SYNTHETIC_HACKS], cardFn);
+        const card = { '.hack-card': { dataset: { hackId: 'syn-charlie' } } };
+        dispatchClick(container, fakeClick({ ...card, '.badge': {} }));
+        expect(onCard).not.toHaveBeenCalled();
+        dispatchClick(container, fakeClick(card));
+        dispatchClick(container, fakeClick({ '.curated-view-all': { dataset: { sortKey: 'recent' } } }));
+        expect(onCard).toHaveBeenCalledTimes(1);
+        expect(onViewAll).toHaveBeenCalledTimes(1);
+    });
+
     it('clicks are ignored safely when no callbacks are registered', () => {
         const { container } = rendered();
         expect(() => {

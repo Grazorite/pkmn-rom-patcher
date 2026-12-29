@@ -2,11 +2,11 @@
 
 ## Context Map
 
-[Project context](context/README.md)
+[Project context](context/README.md) · [Handover archive](context/history.md)
 
 ## Active Project Status
 
-2026-12-29 — UROMM-04 verified locally. Compact library filters and navigation stay on screen after scrolling. Back and Forward retain the selection. Reload resets it. Synthetic fixtures only. No deployment.
+2026-12-29 — UROMM-04 review fixes verified on synthetic data. [Draft PR 17](https://github.com/Grazorite/pkmn-rom-patcher/pull/17) awaits independent review against dev. No merge or deployment.
 
 ## Live Kanban Board
 
@@ -16,7 +16,7 @@
 
 ### Done
 
-- [x] [UROMM-04] Verify Firefox and WebKit history and repair the compact library filter sheet.
+- [x] [UROMM-04] Verify browser history and repair compact filters, focus, curated art and card activation.
 
 - [x] UROMM-03 — Cover library Back, Forward and refresh on desktop and mobile.
 
@@ -29,6 +29,14 @@
 Follow the current request and read the newest log first. Preserve existing edits. Record scope and ownership before work. Verify before completion and archive entries beyond five completed tasks and five handovers.
 
 ## Reverse-Chronological Handover Log
+
+### 2026-12-29 — [UROMM-04] PR 17 review corrections
+
+- **Changed:** `mobile-filter-sheet.js` locks document scrolling and restores focus. `library-app.js` registers curated artwork and handles cards and badges once. Added `discovery-review.spec.js`.
+- **Verified:** 67 units, 74 discovery, 12 focused, 32 repeat and six smoke checks passed. Firefox and WKWebView passed four compact sizes and desktop history. Broader synthetic checks passed 47 of 59.
+- **Not verified / known gaps:** Twelve inherited mobile failures. Chrome needed two separate reruns after teardown stalled. Pinned Firefox/WebKit, physical devices and production untested.
+- **Next agent should:** Independently review the full draft against dev. Keep it unmerged.
+- **Working-tree state:** Isolated branch `codex/uromm-discovery-regression` follows reviewed head `a240823cc28c507b2f281e168f1e5ad61825dc71`. Local dev unchanged.
 
 ### 2026-12-29 — [UROMM-04] Compact filters and browser history
 
@@ -69,15 +77,3 @@ Follow the current request and read the newest log first. Preserve existing edit
 **Next agent should:** Reproduce the Firefox issue before any authorized app fix.
 
 **Working-tree state:** Uncommitted on dev. App files and other edits preserved.
-
-### 2026-12-20 — Discovery coverage
-
-**Changed:** Kiro wrote seven files in tests. Codex corrected navigation, refresh, mobile and manifest assumptions and excluded Vitest units from playwright.config.js.
-
-**Verified:** 66 Vitest cases including 49 new ones. All 22 discovery cases passed in isolated desktop Chrome and Pixel 5 emulation. Synthetic data only.
-
-**Not verified / known gaps:** Kiro desktop timed out before final review. No Firefox, WebKit, physical device or live data.
-
-**Next agent should:** Have Kiro review the corrections. Include the untracked dependencies in [project context](context/README.md) when preparing changes.
-
-**Working-tree state:** Local, uncommitted on dev. Pre-existing work preserved.

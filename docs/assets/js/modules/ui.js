@@ -14,10 +14,23 @@ export class UIManager {
         initBadgeRenderer();
     }
 
+    setFilterGroupExpanded(group, expanded) {
+        const header = group.querySelector('h4');
+        const options = group.querySelector('.filter-options');
+        header.setAttribute('role', 'button');
+        header.tabIndex = 0;
+        header.setAttribute('aria-controls', options.id);
+        header.setAttribute('aria-expanded', String(expanded));
+        group.classList.toggle('collapsed', !expanded);
+        options.inert = !expanded;
+        options.setAttribute('aria-hidden', String(!expanded));
+    }
+
     renderFilterOptions(filterType, options, activeFilters = null) {
             const container = document.getElementById(`${filterType}Filters`);
             if (!container) return;
 
+            const focusedId = container.contains(document.activeElement) ? document.activeElement.id : null;
             const sortedOptions = Array.from(options.entries()).sort((a, b) => b[1] - a[1]);
 
             container.innerHTML = sortedOptions.map(([value, count]) => `
@@ -57,10 +70,10 @@ export class UIManager {
             }
 
             // Auto-expand groups with active filters, collapse others
-            if (activeCount > 0) {
-                filterGroup.classList.remove('collapsed');
-            } else {
-                filterGroup.classList.add('collapsed');
+            this.setFilterGroupExpanded(filterGroup, activeCount > 0);
+            if (focusedId) {
+                const replacement = activeCount > 0 && document.getElementById(focusedId);
+                (replacement || header).focus({ preventScroll: true });
             }
         }
 

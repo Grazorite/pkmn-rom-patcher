@@ -10,8 +10,10 @@
     }
 }
 
+html.mobile-filters-open,
 body.mobile-filters-open {
     overflow: hidden;
+    overscroll-behavior: none;
 }
 
 .mobile-filters-open .floating-buttons {
@@ -20,6 +22,7 @@ body.mobile-filters-open {
 
 /* Mobile Filter Sheet */
 .mobile-filter-backdrop {
+    pointer-events: none;
     position: fixed;
     top: 0;
     left: 0;
@@ -33,6 +36,8 @@ body.mobile-filters-open {
 }
 
 .mobile-filter-backdrop.open {
+    pointer-events: auto;
+    touch-action: none;
     opacity: 1;
     visibility: visible;
 }
@@ -44,6 +49,9 @@ body.mobile-filters-open {
     width: 80%;
     max-width: 320px;
     height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
     background: var(--bg-secondary);
     z-index: var(--z-mobile-sheets);
     transition: right 0.3s ease;
@@ -85,7 +93,8 @@ body.mobile-filters-open {
 .mobile-filter-content {
     padding: 1rem;
     overflow-y: auto;
-    height: calc(100vh - 80px);
+    overscroll-behavior: contain;
+    flex: 1;
 }
 
 /* Reparenting the search field must not replay the delayed page entrance. */
@@ -97,4 +106,11 @@ body.mobile-filters-open {
 
 .mobile-filter-content .search-input {
     font-size: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mobile-filter-sheet,
+    .mobile-filter-backdrop {
+        transition: none;
+    }
 }

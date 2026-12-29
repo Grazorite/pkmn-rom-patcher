@@ -404,12 +404,8 @@ class ROMLibraryApp {
             });
         }
 
-        // Curated section card click and "View All" handlers
+        // Card and badge activation are delegated once in setupDetailPanelListeners.
         if (this.curatedSectionRenderer) {
-            this.curatedSectionRenderer.onCardClick((hackId) => {
-                this.openDetailPanel(hackId);
-            });
-
             this.curatedSectionRenderer.onViewAll((sortKey) => {
                 this.sortManager.setSort(sortKey);
                 // Update sort select dropdown if it exists
@@ -449,12 +445,23 @@ class ROMLibraryApp {
     }
     
     setupFilterListeners() {
+        document.querySelectorAll('.filter-group').forEach(group => {
+            this.uiManager.setFilterGroupExpanded(group, !group.classList.contains('collapsed'));
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            const button = event.target.closest('.filter-group h4, #curatedSections [role="button"]');
+            if (!button) return;
+            event.preventDefault();
+            if (!event.repeat) button.click();
+        });
+
         // Filter dropdown toggles
         document.addEventListener('click', (e) => {
             const filterHeader = e.target.closest('.filter-group h4');
             if (filterHeader) {
                 const filterGroup = filterHeader.closest('.filter-group');
-                filterGroup.classList.toggle('collapsed');
+                this.uiManager.setFilterGroupExpanded(filterGroup, filterGroup.classList.contains('collapsed'));
             }
         });
         
@@ -489,7 +496,11 @@ class ROMLibraryApp {
         const sidebar = document.querySelector('.sidebar');
         if (sidebarToggle && sidebar) {
             sidebarToggle.addEventListener('click', () => {
-                sidebar.classList.toggle('collapsed');
+                const collapsed = sidebar.classList.toggle('collapsed');
+                const content = sidebar.querySelector('.sidebar-content');
+                content.inert = collapsed;
+                content.setAttribute('aria-hidden', String(collapsed));
+                sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
                 
                 // Defensive icon management - handle both i and svg elements
                 let icon = sidebarToggle.querySelector('i, svg, .collapse-icon');
@@ -527,7 +538,10 @@ class ROMLibraryApp {
                     const value = badge.textContent.trim();
                     this.searchManager.setFilter(filterType, value, true);
                     this.updateFilterCheckbox(filterType, value, true);
+                    const keyboard = badge === document.activeElement;
                     this.applyFilters();
+                    this.saveState();
+                    if (keyboard) this.filterBarRenderer?.focusChip(filterType, value);
                 }
                 return;
             }
@@ -579,8 +593,16 @@ class ROMLibraryApp {
     renderCuratedSections() {
         if (!this.curatedSectionRenderer || this.hacks.length === 0) return;
 
+        const container = this.curatedSectionRenderer.container;
+        container.querySelectorAll('img[data-src]').forEach(img => imageLoader.unobserve(img));
         this.curatedSectionRenderer.render(this.hacks, (hack, colors) => {
             return this.uiManager.createHackCard(hack, colors);
+        });
+        container.querySelectorAll('img[data-src]').forEach(img => imageLoader.observe(img));
+        container.querySelectorAll('.hack-card-title, .badge-rom, .badge-system, .badge-difficulty').forEach(el => {
+            el.setAttribute('role', 'button');
+            el.tabIndex = 0;
+            if (el.matches('.badge')) el.setAttribute('aria-label', 'Filter by ' + el.textContent.trim());
         });
     }
 

@@ -96,6 +96,24 @@
     height: 160px;
 }
 
+/* Keep portrait art and wide banners inside the shorter curated frame. */
+.curated-card-wrapper .image-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.curated-card-wrapper .image-container img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.curated-card-wrapper .image-container:has(img.loaded) .image-placeholder {
+    opacity: 0;
+}
+
 .curated-card-wrapper .hack-card-content {
     padding: var(--spacing-md);
 }

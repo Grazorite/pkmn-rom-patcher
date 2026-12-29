@@ -25,3 +25,11 @@ Use `Utils.runWhenIdle` for deferred library work, icon setup and image preloadi
 At 768 CSS pixels and below, [MobileFilterSheet](../docs/assets/js/mobile/mobile-filter-sheet.js) moves the sidebar controls into the sheet. Closing it or widening the viewport returns the same nodes to the sidebar. Keep one search input and one set of checkbox IDs so listeners, labels and restored values stay connected. The [sheet stylesheet](../docs/assets/css/components/mobile-filter-sheet.css) keeps layout containment off the mobile body so fixed controls stay in the viewport.
 
 For [mobile discovery checks](../tests/mobile/discovery-redesign-mobile.spec.js), scroll to Sort first and check the filter button and navigation are still on screen. Open the sheet, search for Quest and tap the GBA label. Expect four cards before filtering and three afterward. Check reopen, desktop resize, Back and reload. Include 320×568 and 568×320 to catch clipping in both orientations.
+
+### Filter and card interaction checks
+
+Run [discovery review](../tests/integration/discovery-review.spec.js) and [mobile filters](../tests/mobile/mobile-filters.spec.js) with the Chromium project on the synthetic loopback fixture. The swipe case uses the Chromium DevTools Protocol. Test wheel and swipe movement over the exposed backdrop and inside the sheet. Closing or resizing restores the document position. The 300 ms opening transition is disabled for reduced motion.
+
+Keep the background inert while the dialog is open. Tab wraps between Close and the last available control. Escape returns focus to the floating button. Use [UIManager](../docs/assets/js/modules/ui.js) to keep expansion and keyboard access together. When a checkbox is rebuilt, restore focus to its replacement or its group button. Use the [sidebar focus outline](../docs/assets/css/components/sidebar.css) with the existing [text token](../docs/assets/css/base/variables.css).
+
+[Library card events](../docs/assets/js/modules/library-app.js) handle both the grid and curated rows. Leave View All to the section renderer. After replacing rows, register the new artwork with the [image loader](../docs/assets/js/utils/image-loader.js). Check both ends of each row with invented SVG and a missing image. Verify that badges only filter and that repeated rendering still opens details exactly once.

@@ -15,6 +15,7 @@ export class CuratedSectionRenderer {
         this.sortManager = new SortManager();
         this.cardClickCallback = null;
         this.viewAllCallback = null;
+        this._bindEvents();
     }
 
     render(hacks, createCardFn) {
@@ -47,7 +48,6 @@ export class CuratedSectionRenderer {
         }).join('');
 
         this.container.innerHTML = sectionsHtml;
-        this._bindEvents();
         this._initIcons();
     }
 
@@ -76,6 +76,7 @@ export class CuratedSectionRenderer {
 
         // Card click delegation
         this.container.addEventListener('click', (e) => {
+            if (e.target.closest('.badge')) return;
             const card = e.target.closest('.hack-card');
             if (card && this.cardClickCallback) {
                 const hackId = card.dataset.hackId;

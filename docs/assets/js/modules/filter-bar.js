@@ -44,13 +44,14 @@ export class FilterBarRenderer {
         if (!this.container) return;
 
         // Update chip selected states
-        const chips = this.container.querySelectorAll('.tag-chip');
+        const chips = this.container.querySelectorAll('.filter-bar-chips .tag-chip');
         chips.forEach(chip => {
             const type = chip.dataset.filterType;
             const value = chip.dataset.filterValue;
             if (type && value) {
                 const isActive = activeFilters?.[type]?.has(value);
                 chip.classList.toggle('active', !!isActive);
+                chip.setAttribute('aria-pressed', String(!!isActive));
             }
         });
 
@@ -58,6 +59,7 @@ export class FilterBarRenderer {
         const activeCount = this._countActive(activeFilters);
         const actionsEl = this.container.querySelector('.filter-bar-actions');
 
+        const focus = actionsEl?.contains(document.activeElement) ? document.activeElement.dataset : null;
         if (activeCount > 0) {
             const activeHtml = this._renderActiveSection(activeFilters, activeCount);
             if (actionsEl) {
@@ -69,6 +71,13 @@ export class FilterBarRenderer {
         } else if (actionsEl) {
             actionsEl.remove();
         }
+        if (focus) this.focusChip(focus.filterType, focus.filterValue);
+    }
+
+    focusChip(type, value) {
+        const chips = [...this.container.querySelectorAll('.tag-chip')];
+        const match = chips.find(chip => chip.dataset.filterType === type && chip.dataset.filterValue === value);
+        (match || chips[0])?.focus();
     }
 
     /**
@@ -146,7 +155,7 @@ export class FilterBarRenderer {
     _renderChip(type, value, count, isActive) {
         const activeClass = isActive ? ' active' : '';
         const countLabel = count != null ? ` <span class="tag-chip-count">${count}</span>` : '';
-        return `<button class="tag-chip${activeClass}" data-filter-type="${type}" data-filter-value="${this._escapeHtml(value)}">${this._escapeHtml(value)}${countLabel}</button>`;
+        return `<button class="tag-chip${activeClass}" data-filter-type="${type}" data-filter-value="${this._escapeHtml(value)}" aria-pressed="${!!isActive}">${this._escapeHtml(value)}${countLabel}</button>`;
     }
 
     _renderActiveSection(activeFilters, activeCount) {
@@ -160,7 +169,7 @@ export class FilterBarRenderer {
             for (const [type, values] of Object.entries(activeFilters)) {
                 if (!values || typeof values.forEach !== 'function') continue;
                 values.forEach(value => {
-                    html += `<button class="tag-chip active removable" data-filter-type="${type}" data-filter-value="${this._escapeHtml(value)}">`;
+                    html += `<button class="tag-chip active removable" data-filter-type="${type}" data-filter-value="${this._escapeHtml(value)}" aria-label="Remove ${this._escapeHtml(value)} filter">`;
                     html += `${this._escapeHtml(value)}`;
                     html += ` <i data-lucide="x" width="12" height="12"></i>`;
                     html += `</button>`;

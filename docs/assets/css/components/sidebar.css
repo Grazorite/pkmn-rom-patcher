@@ -595,3 +595,12 @@
         height: 6px;
     }
 }
+
+.filter-group h4:focus-visible,
+.filter-option input:focus-visible,
+.mobile-filter-close:focus-visible,
+.tag-chip:focus-visible,
+.curated-section [role="button"]:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+}
