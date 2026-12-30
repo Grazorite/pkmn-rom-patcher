@@ -105,6 +105,16 @@ test.describe('Worker processing recovery', () => {
         expect(errors).toEqual([]);
     });
 
+    test('keyboard Close restores search focus', async ({page, isMobile}) => {
+        test.skip(isMobile, 'keyboard interaction is covered on desktop');
+        await openFixture(page, 'normal');
+        const close = page.getByRole('button', {name: 'Close patch details'});
+        await close.focus();
+        await close.press('Enter');
+        await expect(page.locator('#patchSearch')).toBeFocused();
+        await expect(page.locator('#rom-patcher-container')).toBeHidden();
+    });
+
     test('checksum worker failure resets stale calculation and can recover without changing patch', async ({page}) => {
         const errors = []; page.on('pageerror', error => errors.push(error.message));
         await openFixture(page, 'crc'); await uploadRom(page);
@@ -131,13 +141,31 @@ test.describe('Worker processing recovery', () => {
         await page.locator(selectors.apply).click();
         await page.waitForFunction(() => typeof window.__releaseSyntheticWorker === 'function');
         await page.evaluate(() => RomPatcherWeb.setSettings({requireValidation:true}));
-        // On narrow screens the deliberately held response can leave the close control
-        // underneath the search area. Exercise the same state transition directly.
-        if (isMobile) await page.evaluate(() => window.patcherApp.deselectPatch());
-        else await page.locator('#closePatchDescription').click();
+        // Real pointer/touch interaction: layout must not extend beyond the device viewport.
+        const close = page.locator('#closePatchDescription');
+        await expect(close).toBeVisible();
+        await close.scrollIntoViewIfNeeded();
+        await expect(close).toHaveAccessibleName('Close patch details');
+        await expect.poll(() => page.evaluate(() => ({inner:innerWidth,document:document.documentElement.scrollWidth}))).toEqual({inner:page.viewportSize().width,document:page.viewportSize().width});
+        if (isMobile) {
+            const box = await close.boundingBox();
+            expect(box.width).toBeGreaterThanOrEqual(44);
+            expect(box.height).toBeGreaterThanOrEqual(44);
+            await close.tap({timeout:6000});
+        }
+        else await close.click({timeout:6000});
         await selectPatch(page, 'Gold');
         await expect(page.locator('#rom-patcher-loaded-patch-name')).toHaveText('fixture-1.ips');
         await expect(page.locator('#rom-patcher-select-patch')).toContainText('Gold Wire');
+        await page.waitForTimeout(450); // both the old close and current open timers have settled
+        await expect(page.locator('#selectedPatch')).toHaveCount(1);
+        await expect(page.locator('#selectedPatch')).toBeVisible();
+        await expect(page.locator('#selectedPatch')).toHaveClass(/\bshow\b/);
+        await expect(page.locator('#selectedPatch')).not.toHaveClass(/\bhide\b/);
+        await expect.poll(() => page.locator('#selectedPatch').evaluate(el => el.inert)).toBe(false);
+        await expect.poll(() => page.locator('#selectedPatch').evaluate(el => getComputedStyle(el).opacity)).toBe('1');
+        await page.locator('#closePatchDescription').click({ trial: true });
+        await expect(page.locator('#selectedPatchBanner')).toContainText('Gold Wire');
         await page.evaluate(() => window.__releaseSyntheticWorker());
         await expect(page.locator(selectors.rom)).toBeEnabled();
         await expect(page.locator(selectors.apply)).toBeDisabled();

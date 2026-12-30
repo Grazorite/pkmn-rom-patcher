@@ -6,7 +6,7 @@
 
 ## Active Project Status
 
-2026-12-31 — PR 18 merged into dev at f98ebb1. UROMM-06 verified processing-worker recovery and stale response validation. Source integration targets dev only; master and the public site remain unchanged.
+2026-12-31 — PR 19 merged into dev at 2af852b. UROMM-07 candidate fixes compact patch details and rapid reselection. Source integration targets dev only; master and the public site remain unchanged.
 
 ## Live Kanban Board
 
@@ -16,6 +16,8 @@
 
 ### Done
 
+- [x] [UROMM-07] Keep compact patch controls in the viewport and prevent old timers from hiding or duplicating a newer detail panel. Actual synthetic touch and keyboard checks passed.
+
 - [x] [UROMM-06] Recover from Apply/checksum worker failures, preserve intact retries and revalidate changed input. Synthetic exact-output regressions and independent review passed.
 
 - [x] [UROMM-05] Verify compact details, navigation, rapid Close/filter transitions, upload readiness and Submit persistence. Independent exact runtime review passed.
@@ -24,13 +26,24 @@
 
 - [x] UROMM-03 — Cover library Back, Forward and refresh on desktop and mobile.
 
-- [x] UROMM-02 — Fix Firefox restoring stale search and sort controls on library refresh.
 
 ## Handover Protocol
 
 Follow the current request and read the newest log first. Preserve existing edits. Record scope and ownership before work. Verify before completion and archive entries beyond five completed tasks and five handovers.
 
 ## Reverse-Chronological Handover Log
+
+### 2026-12-31 — [UROMM-07] Compact patch details and rapid switching
+
+**Changed:** A shrinkable single-column grid and 44px compact Close prevent viewport expansion. Label both Close variants, return keyboard focus to search, and guard detail timers by generation and live DOM identity.
+
+**Verified:** At 320/393px the original viewport expanded to 547px. Actual taps failed. Old hide timers also hid a new panel; a replaced node could duplicate its ID. Candidate 25 worker cases passed at 320/393/568/1280px, three keyboard-only mobile skips, 32 focused integration and 67 unit checks. Independent Kiro recheck passed.
+
+**Not verified / known gaps:** Physical touch/Safari/Firefox, native file chooser and public deployment.
+
+**Next agent should:** Verify on actual mobile before public release.
+
+**Working-tree state:** Source-only dev candidate.
 
 ### 2026-12-31 — [UROMM-06] Processing-worker recovery
 
@@ -71,11 +84,3 @@ Follow the current request and read the newest log first. Preserve existing edit
 - **Not verified / known gaps:** Twelve inherited mobile failures. Chrome needed two separate reruns after teardown stalled. Pinned Firefox/WebKit, physical devices and production untested.
 - **Next agent should:** Independently review the full draft against dev. Keep it unmerged.
 - **Working-tree state:** Isolated branch `codex/uromm-discovery-regression` follows reviewed head `a240823cc28c507b2f281e168f1e5ad61825dc71`. Local dev unchanged.
-
-### 2026-12-29 — [UROMM-04] Compact filters and browser history
-
-- **Changed:** `mobile-filter-sheet.js` moves live controls between sheet and sidebar. `mobile-filter-sheet.css` keeps navigation and filters on screen. Added two cases in `discovery-redesign-mobile.spec.js`.
-- **Verified:** At 320×568 the filter button moved from below the page fold to y=512. Synthetic runs passed 66 units, 6 smoke, 74 Chrome discovery cases and 16 repeats. Firefox and WKWebView checked desktop and four compact sizes, including history, intentional clears and reload.
-- **Not verified / known gaps:** Playwright Firefox and WebKit binaries absent. No full Safari, physical device or live checks.
-- **Next agent should:** Repeat sheet and history cases on touch hardware when authorized.
-- **Working-tree state:** Local dev following 2dfc920. No push.

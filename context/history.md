@@ -1,5 +1,15 @@
 # Handover archive
 
+Archived Done item: - [x] UROMM-02 — Fix Firefox restoring stale search and sort controls on library refresh.
+
+### 2026-12-29 — [UROMM-04] Compact filters and browser history
+
+- **Changed:** `mobile-filter-sheet.js` moves live controls between sheet and sidebar. `mobile-filter-sheet.css` keeps navigation and filters on screen. Added two cases in `discovery-redesign-mobile.spec.js`.
+- **Verified:** At 320×568 the filter button moved from below the page fold to y=512. Synthetic runs passed 66 units, 6 smoke, 74 Chrome discovery cases and 16 repeats. Firefox and WKWebView checked desktop and four compact sizes, including history, intentional clears and reload.
+- **Not verified / known gaps:** Playwright Firefox and WebKit binaries absent. No full Safari, physical device or live checks.
+- **Next agent should:** Repeat sheet and history cases on touch hardware when authorized.
+- **Working-tree state:** Local dev following 2dfc920. No push.
+
 ### 2026-12-22 — UROMM-03 History and WebKit compatibility
 
 - **Changed:** Added history cases, an idle scheduling fallback and persisted-page control recovery that respects manual edits.
