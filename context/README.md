@@ -43,3 +43,11 @@ The [navigation bar](../docs/assets/css/components/viewport-navigation.css) is 6
 Run the [patcher integration checks](../tests/integration/patcher.spec.js) with the local worker scripts available. The tests supply an invented IPS record and 4096 zero bytes with CRC32 `c71c0011`. Wait until the file input is enabled. Playwright can otherwise set a disabled input before initialization clears it.
 
 The [Submit persistence test](../tests/core/state-persistence.spec.js) holds animation frames until navigation. Once the base options and fields exist, restore values and bind autosave before deferring visual updates.
+
+### Patcher worker recovery
+
+The Apply and checksum workers transfer their input buffers instead of copying them. Keep one processing request in flight and capture the input references. A reply restores bytes to the request's own files; it must never save an obsolete result or validate a replacement using detached input. After a stale reply, revalidate the current patch against the returned ROM or calculate the current ROM's own checksum.
+
+If a worker fails unexpectedly, discard only unusable selections (a failed checksum requires selecting the ROM again), clear stale checksum information, stop the spinner and keep Apply disabled until valid inputs are selected again. Recreate the failed worker on the next processing request, not in a crash loop. A synchronous Apply send failure preserves intact inputs and the prior validation state. Worker error text is displayed as plain text. Do not auto-refetch patches or duplicate large buffers to conceal failures.
+
+Run [worker recovery](../tests/integration/patcher-worker-recovery.spec.js) using invented IPS, zero-filled ROM and ZIP bytes. Check recovery and byte-identical retry, checksum recovery, synchronous send failure, stale source validation, replaced ROM checksum and optional ZIP output. The host hides the upstream optional-patch selector; that test drives the core path directly and is not a visible optional-patch UI acceptance. Mobile emulation exercises the stale-selection transition through the existing handler because a deliberately held response can leave Close under the search area. Native Safari, actual narrow-screen hit-testing, real device/file chooser and production remain separate checks.
