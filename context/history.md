@@ -1,5 +1,15 @@
 # Handover archive
 
+### 2026-12-22 — UROMM-03 History and WebKit compatibility
+
+- **Changed:** Added history cases, an idle scheduling fallback and persisted-page control recovery that respects manual edits.
+- **Verified:** 66 unit and 32 Chrome discovery tests passed, including mobile emulation. On synthetic data Firefox and macOS WKWebView preserved the query, two filters, sort and card order through Back and Forward, then reset all ten cards on reload.
+- **Not verified / known gaps:** No physical mobile device, full Safari suite or live site check.
+- **Next agent should:** Keep the late-clear and intentional-edit regressions together.
+- **Working-tree state:** dev, following 0c9fcd8. Local commit only.
+
+Archived Done item: - [x] UROMM-01 — Verify discovery sorting, filters, curated sections and mobile navigation. Kiro accepted the final revision.
+
 ### 2026-12-21 — UROMM-02 Firefox refresh
 
 **Changed:** Kiro synchronized controls in `library-app.js`, disabled native form restoration in `docs/library/index.html`, and removed the Firefox exception in `tests/integration/discovery-redesign.spec.js`.

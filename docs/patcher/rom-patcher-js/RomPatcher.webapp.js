@@ -71,6 +71,8 @@ const RomPatcherWeb = (function () {
 		onpatch: null
 	};
 	var romFile, patch;
+	let pendingApply = null, pendingCrc = null;
+	let webWorkerApply, webWorkerCrc;
 
 	const isBrowserSafari = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent); /* Safari userAgent does not include word Chrome, Chrome includes both! */
 	const isBrowserMobile = /Mobile(\/\S+)? /.test(navigator.userAgent);
@@ -234,6 +236,7 @@ const RomPatcherWeb = (function () {
 	}
 
 	const _setElementsStatus = function (status, applyButtonStatus) {
+		if (pendingApply || pendingCrc) status = false;
 		htmlElements.setEnabled('input-file-rom', status);
 		htmlElements.setEnabled('input-file-patch', status);
 		if (htmlElements.get('select-patch')) {
@@ -410,12 +413,76 @@ const RomPatcherWeb = (function () {
 
 
 	/* web workers */
-	const webWorkerApply = new Worker(ROM_PATCHER_JS_PATH + 'RomPatcher.webworker.apply.js');
-	webWorkerApply.onmessage = event => { // listen for events from the worker
-		//retrieve arraybuffers back from webworker
-		romFile._u8array = event.data.romFileU8Array;
-		patch._originalPatchFile._u8array = event.data.patchFileU8Array;
-
+	// The worker owns transferred buffers until its reply. On an unexpected failure,
+	// do not leave a detached file selected or offer a retry with unusable bytes.
+	const _hasFileBytes = file => file && file._u8array && file._u8array.byteLength === file.fileSize;
+	const _recoverWorkerFailure = function (kind, job, error) {
+		console.error('Rom Patcher JS worker failure:', error);
+		let lostRom = false, lostPatch = false;
+		if (job && romFile === job.rom && (kind === 'crc' || !_hasFileBytes(romFile))) {
+			romFile = null;
+			lostRom = true;
+			htmlElements.setValue('input-file-rom', '');
+			htmlElements.removeClass('input-file-rom', 'valid');
+			htmlElements.removeClass('input-file-rom', 'invalid');
+			for (const id of ['span-crc32', 'span-md5', 'span-sha1', 'span-rom-info', 'span-alter-header']) htmlElements.setText(id, '');
+			htmlElements.setChecked('checkbox-alter-header', false);
+			htmlElements.removeClass('row-alter-header', 'show');
+			htmlElements.removeClass('row-info-rom', 'show');
+			_setRomInputSpinner(false);
+			htmlElements.addClass('input-file-rom', 'empty');
+		}
+		if (kind === 'apply' && job && patch === job.patch && !_hasFileBytes(job.patchFile)) {
+			patch = null;
+			lostPatch = true;
+			htmlElements.setValue('input-file-patch', '');
+			htmlElements.removeClass('input-file-patch', 'valid');
+			htmlElements.removeClass('input-file-patch', 'invalid');
+			htmlElements.setText('patch-description', '');
+			htmlElements.setText('patch-requirements-value', '');
+			htmlElements.removeClass('row-patch-description', 'show');
+			htmlElements.removeClass('row-patch-requirements', 'show');
+		}
+		if (kind === 'apply') _setApplyButtonSpinner(false);
+		if (job && !lostRom && !lostPatch && (romFile !== job.rom || (kind === 'apply' && patch !== job.patch))) {
+			_resumeCurrentSelection(job);
+			return;
+		}
+		if (!isFetching) _setElementsStatus(true, job && !lostRom && !lostPatch ? job.canApply : false);
+		const message = lostPatch && lostRom ? _('Processing failed. Select the patch and ROM again.')
+			: lostPatch ? _('Processing failed. Select the patch again.')
+			: lostRom ? _('Processing failed. Select the ROM again.')
+			: _('Processing failed. Try again.');
+		_setWorkerError(message);
+	};
+	const _setWorkerError = function (message) {
+		// Worker errors are plain text. Other UI strings may intentionally contain markup.
+		const span = htmlElements.get('error-message');
+		if (span) {
+			span.textContent = message;
+			htmlElements.addClass('row-error-message', 'show');
+			htmlElements.removeClass('error-message', 'warning');
+		}
+	};
+	const _resumeCurrentSelection = function (job) {
+		if (romFile && romFile !== job.rom && _hasFileBytes(romFile)) {
+			RomPatcherWeb.calculateCurrentRomChecksums();
+		} else if (!isFetching) {
+			const valid = _hasFileBytes(romFile) && patch && RomPatcherWeb.validateCurrentRom(_getChecksumStartOffset());
+			_setElementsStatus(true, valid);
+		}
+	};
+	const _handleApplyReply = function (event) {
+		const job = pendingApply;
+		if (!job) return;
+		pendingApply = null;
+		job.rom._u8array = event.data.romFileU8Array;
+		job.patchFile._u8array = event.data.patchFileU8Array;
+		if (romFile !== job.rom || patch !== job.patch) {
+			_setApplyButtonSpinner(false);
+			_resumeCurrentSelection(job);
+			return;
+		}
 		htmlElements.enableAll();
 		_setApplyButtonSpinner(false);
 		if (event.data.patchedRomU8Array && !event.data.errorMessage) {
@@ -441,25 +508,25 @@ const RomPatcherWeb = (function () {
 			patchedRom.save();
 			_setToastError();
 		} else {
-			_setToastError(event.data.errorMessage);
+			_setWorkerError(event.data.errorMessage || _('Processing failed. Try again.'));
 		}
 	};
-	webWorkerApply.onerror = event => { // listen for exceptions from the worker
-		htmlElements.enableAll();
-		_setApplyButtonSpinner(false);
-		_setToastError('webWorkerApply error: ' + event.message);
-	};
-
-	const webWorkerCrc = new Worker(ROM_PATCHER_JS_PATH + 'RomPatcher.webworker.crc.js');
-	webWorkerCrc.onmessage = event => { // listen for events from the worker
+	const _handleCrcReply = function (event) {
+		const job = pendingCrc;
+		if (!job) return;
+		pendingCrc = null;
+		job.rom._u8array = event.data.u8array;
+		if (romFile !== job.rom) {
+			_resumeCurrentSelection(job);
+			return;
+		}
 		//console.log('received_crc');
 		htmlElements.setText('span-crc32', _padZeroes(event.data.crc32, 4));
 		htmlElements.setText('span-md5', _padZeroes(event.data.md5, 16));
-		romFile._u8array = event.data.u8array;
 
 		if (WEB_CRYPTO_AVAILABLE) {
-			romFile.hashSHA1().then(function (res) {
-				htmlElements.setText('span-sha1', res);
+			job.rom.hashSHA1().then(function (res) {
+				if (romFile === job.rom) htmlElements.setText('span-sha1', res);
 			});
 		}
 
@@ -471,12 +538,43 @@ const RomPatcherWeb = (function () {
 		validRom = RomPatcherWeb.validateCurrentRom(event.data.checksumStartOffset);
 		_setElementsStatus(true, validRom);
 	};
-	webWorkerCrc.onerror = event => { // listen for events from the worker
-		_setToastError('webWorkerCrc error: ' + event.message);
+	const _createProcessingWorker = function (kind) {
+		const worker = new Worker(ROM_PATCHER_JS_PATH + 'RomPatcher.webworker.' + kind + '.js');
+		const isCurrent = () => kind === 'apply' ? worker === webWorkerApply : worker === webWorkerCrc;
+		worker.onmessage = event => {
+			if (isCurrent()) (kind === 'apply' ? _handleApplyReply : _handleCrcReply)(event);
+		};
+		const failed = event => {
+			if (!isCurrent()) return;
+			const job = kind === 'apply' ? pendingApply : pendingCrc;
+			worker.terminate();
+			if (kind === 'apply') { webWorkerApply = null; pendingApply = null; }
+			else { webWorkerCrc = null; pendingCrc = null; }
+			// If startup failed before a request, defer recreating the worker until needed.
+			if (job) _recoverWorkerFailure(kind, job, event.message || event.type);
+		};
+		worker.onerror = failed;
+		worker.onmessageerror = failed;
+		return worker;
+	};
+	webWorkerApply = _createProcessingWorker('apply');
+	webWorkerCrc = _createProcessingWorker('crc');
+	const _postCrc = function () {
+		if (pendingApply || pendingCrc || !romFile) return;
+		const job = { rom: romFile };
+		pendingCrc = job;
+		try {
+			if (!_hasFileBytes(job.rom)) throw new Error('ROM input unavailable');
+			if (!webWorkerCrc) webWorkerCrc = _createProcessingWorker('crc');
+			webWorkerCrc.postMessage({ u8array: job.rom._u8array, fileName: job.rom.fileName, checksumStartOffset: _getChecksumStartOffset() }, [job.rom._u8array.buffer]);
+		} catch (error) {
+			pendingCrc = null;
+			_recoverWorkerFailure('crc', job, error);
+		}
 	};
 
 	const _getChecksumStartOffset = function () {
-		if (romFile) {
+		if (_hasFileBytes(romFile)) {
 			const headerInfo = RomPatcher.isRomHeadered(romFile);
 			if (headerInfo) {
 				const htmlCheckboxAlterHeader = htmlElements.get('checkbox-alter-header');
@@ -657,7 +755,7 @@ const RomPatcherWeb = (function () {
 				const headerInfo = RomPatcher.isRomHeadered(romFile);
 				if (headerInfo) {
 					htmlElements.disableAll();
-					webWorkerCrc.postMessage({ u8array: romFile._u8array, fileName: romFile.fileName, checksumStartOffset: _getChecksumStartOffset() }, [romFile._u8array.buffer]);
+					_postCrc();
 				}
 			});
 		}
@@ -682,6 +780,7 @@ const RomPatcherWeb = (function () {
 			});
 			window.addEventListener('drop', function (evt) {
 				evt.preventDefault();
+				if (pendingApply || pendingCrc) return;
 				if (_dragEventContainsFiles(evt)) {
 					const droppedFiles = evt.dataTransfer.files;
 					if (droppedFiles && droppedFiles.length === 1) {
@@ -1006,7 +1105,13 @@ const RomPatcherWeb = (function () {
 		},
 
 		applyPatch: function () {
+			if (pendingApply || pendingCrc) return;
 			if (romFile && patch) {
+				const job = { rom: romFile, patch, patchFile: patch._originalPatchFile, canApply: !htmlElements.get('button-apply').disabled };
+				if (!_hasFileBytes(job.rom) || !_hasFileBytes(job.patchFile)) {
+					_recoverWorkerFailure('apply', job, 'input unavailable');
+					return;
+				}
 				const romPatcherOptions = {
 					requireValidation: settings.requireValidation,
 					removeHeader: RomPatcher.isRomHeadered(romFile) && htmlElements.isChecked('checkbox-alter-header'),
@@ -1019,21 +1124,28 @@ const RomPatcherWeb = (function () {
 				_setApplyButtonSpinner(true);
 
 				const embededPatchInfo = _getEmbededPatchInfo(patch._originalPatchFile.fileName);
-				webWorkerApply.postMessage(
-					{
-						romFileU8Array: romFile._u8array,
-						patchFileU8Array: patch._originalPatchFile._u8array,
-						romFileName: romFile.fileName,
-						patchFileName: patch._originalPatchFile.fileName,
-						patchExtraInfo: embededPatchInfo,
-						//romFileType:romFile.fileType,
-						options: romPatcherOptions
-					},
-					[
-						romFile._u8array.buffer,
-						patch._originalPatchFile._u8array.buffer
-					]
-				);
+				pendingApply = job;
+				try {
+					if (!webWorkerApply) webWorkerApply = _createProcessingWorker('apply');
+					webWorkerApply.postMessage(
+						{
+							romFileU8Array: romFile._u8array,
+							patchFileU8Array: patch._originalPatchFile._u8array,
+							romFileName: romFile.fileName,
+							patchFileName: patch._originalPatchFile.fileName,
+							patchExtraInfo: embededPatchInfo,
+							//romFileType:romFile.fileType,
+							options: romPatcherOptions
+						},
+						[
+							romFile._u8array.buffer,
+							patch._originalPatchFile._u8array.buffer
+						]
+					);
+				} catch (error) {
+					pendingApply = null;
+					_recoverWorkerFailure('apply', job, error);
+				}
 			} else if (!romFile) {
 				_setToastError(_('No ROM provided'));
 			} else if (!patch) {
@@ -1042,6 +1154,7 @@ const RomPatcherWeb = (function () {
 		},
 
 		calculateCurrentRomChecksums: function (force) {
+			if (pendingApply || pendingCrc || !romFile) return;
 			if (romFile.fileSize > 67108864 && !force) {
 				htmlElements.setText('span-crc32', _('File is too big.') + ' <span class=\"clickable\" onclick=\"RomPatcherWeb.calculateCurrentRomChecksums(true)\">' + _('Force calculate checksum') + '</span>');
 				htmlElements.setText('span-md5', '');
@@ -1059,10 +1172,12 @@ const RomPatcherWeb = (function () {
 			htmlElements.removeClass('row-info-rom', 'show');
 
 			htmlElements.disableAll();
-			webWorkerCrc.postMessage({ u8array: romFile._u8array, fileName: romFile.fileName, checksumStartOffset: _getChecksumStartOffset() }, [romFile._u8array.buffer]);
+			_postCrc();
 		},
 
 		validateCurrentRom: function (checksumStartOffset) {
+			// A pending worker owns these bytes; the reply will validate the current selection.
+			if (romFile && !_hasFileBytes(romFile)) return false;
 			if (romFile && patch && typeof patch.validateSource === 'function') {
 				const validRom = RomPatcher.validateRom(romFile, patch, checksumStartOffset ?? 0);
 				if (validRom) {

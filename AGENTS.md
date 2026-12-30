@@ -6,7 +6,7 @@
 
 ## Active Project Status
 
-2026-12-30 — PR 17 merged into dev at 8cac6f3. UROMM-05 exact source passed independent review and the rapid compact-detail toggle regression. Source integration targets dev only; master and the public site remain unchanged.
+2026-12-31 — PR 18 merged into dev at f98ebb1. UROMM-06 verified processing-worker recovery and stale response validation. Source integration targets dev only; master and the public site remain unchanged.
 
 ## Live Kanban Board
 
@@ -16,6 +16,8 @@
 
 ### Done
 
+- [x] [UROMM-06] Recover from Apply/checksum worker failures, preserve intact retries and revalidate changed input. Synthetic exact-output regressions and independent review passed.
+
 - [x] [UROMM-05] Verify compact details, navigation, rapid Close/filter transitions, upload readiness and Submit persistence. Independent exact runtime review passed.
 
 - [x] [UROMM-04] Verify browser history and repair compact filters, focus, curated art and card activation.
@@ -24,13 +26,23 @@
 
 - [x] UROMM-02 — Fix Firefox restoring stale search and sort controls on library refresh.
 
-- [x] UROMM-01 — Verify discovery sorting, filters, curated sections and mobile navigation. Kiro accepted the final revision.
-
 ## Handover Protocol
 
 Follow the current request and read the newest log first. Preserve existing edits. Record scope and ownership before work. Verify before completion and archive entries beyond five completed tasks and five handovers.
 
 ## Reverse-Chronological Handover Log
+
+### 2026-12-31 — [UROMM-06] Processing-worker recovery
+
+**Changed:** `RomPatcher.webapp.js` captures transferred input ownership, clears failed selections and stale checksums, recreates failed workers on retry, and revalidates changed inputs. Worker errors display as text.
+
+**Verified:** 67 unit; 26 affected Chrome cases, six worker cases on desktop and mobile, and 31 discovery/36 Pixel 5 passing case lines. Two runner teardowns stalled. Kiro passed the corrected stale validation.
+
+**Not verified / known gaps:** Native Safari, file chooser, production and narrow-screen Close hit-testing during an artificially held worker reply; the mobile state test uses the existing handler.
+
+**Next agent should:** Run physical mobile acceptance before release; keep master unchanged.
+
+**Working-tree state:** Isolated source-only dev candidate.
 
 ### 2026-12-30 — [UROMM-05] Verify rapid detail transitions
 
@@ -67,11 +79,3 @@ Follow the current request and read the newest log first. Preserve existing edit
 - **Not verified / known gaps:** Playwright Firefox and WebKit binaries absent. No full Safari, physical device or live checks.
 - **Next agent should:** Repeat sheet and history cases on touch hardware when authorized.
 - **Working-tree state:** Local dev following 2dfc920. No push.
-
-### 2026-12-22 — UROMM-03 History and WebKit compatibility
-
-- **Changed:** Added history cases, an idle scheduling fallback and persisted-page control recovery that respects manual edits.
-- **Verified:** 66 unit and 32 Chrome discovery tests passed, including mobile emulation. On synthetic data Firefox and macOS WKWebView preserved the query, two filters, sort and card order through Back and Forward, then reset all ten cards on reload.
-- **Not verified / known gaps:** No physical mobile device, full Safari suite or live site check.
-- **Next agent should:** Keep the late-clear and intentional-edit regressions together.
-- **Working-tree state:** dev, following 0c9fcd8. Local commit only.
