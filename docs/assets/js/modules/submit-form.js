@@ -21,10 +21,11 @@ class SubmitForm {
         await this.loadBaseRoms();
         this.renderDynamicFields();
         
-        await this.waitForDOM();
+        // Restore and bind autosave as soon as the form fields are available.
         this.restoreFormValues();
-        
         this.setupEventListeners();
+
+        await this.waitForDOM();
         this.updateUI();
         this.initializeIcons();
     }

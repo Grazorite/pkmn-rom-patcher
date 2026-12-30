@@ -42,7 +42,7 @@ test.describe('Manual Verification', () => {
         const paddingTop = await appContainer.evaluate(el => 
             window.getComputedStyle(el).paddingTop
         );
-        expect(paddingTop).toBe('60px');
+        expect(paddingTop).toBe(`${navBox.height + 24}px`); // Navigation plus the content gap.
     });
     
     test('back-to-top button appears on right side', async ({ page }) => {
@@ -60,7 +60,7 @@ test.describe('Manual Verification', () => {
         await expect(backToTop).toBeVisible();
         
         const buttonBox = await backToTop.boundingBox();
-        const viewportWidth = await page.viewportSize().then(size => size.width);
+        const viewportWidth = page.viewportSize().width;
         
         // Button should be on right side (x position > 50% of viewport width)
         expect(buttonBox.x).toBeGreaterThan(viewportWidth * 0.5);

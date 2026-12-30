@@ -1,7 +1,22 @@
 import { test, expect } from '@playwright/test';
+import { isolateDiscoveryPage } from '../fixtures/discovery-redesign-page.js';
+
+test.use({ serviceWorkers: 'block' });
+
+async function expectNavigationClearance(page) {
+    const nav = page.locator('#navSidebar');
+    await expect(nav).toBeInViewport();
+    await expect(nav).toHaveCSS('height', '60px');
+    // viewport-navigation.css reserves the bar plus a 24px content gap.
+    await expect(page.locator('.app-container')).toHaveCSS('padding-top', '84px');
+    const bar = await nav.boundingBox();
+    const content = await page.locator('.app-container > :first-child').boundingBox();
+    expect(content.y).toBeGreaterThanOrEqual(bar.y + bar.height + 24);
+}
 
 test.describe('Viewport Navigation', () => {
     test.beforeEach(async ({ page }) => {
+        await isolateDiscoveryPage(page);
         await page.setViewportSize({ width: 375, height: 667 }); // iPhone SE
     });
 
@@ -21,18 +36,14 @@ test.describe('Viewport Navigation', () => {
     test('should apply proper padding to app container', async ({ page }) => {
         await page.goto('/library/');
         
-        const appContainer = page.locator('.app-container');
-        const paddingTop = await appContainer.evaluate(el => 
-            window.getComputedStyle(el).paddingTop
-        );
-        
-        expect(paddingTop).toBe('60px');
+        await expectNavigationClearance(page);
     });
 
     test('should have proper touch targets for navigation icons', async ({ page }) => {
         await page.goto('/library/');
         
         const navIcons = page.locator('.nav-collapsed-icon');
+        await expect(navIcons).toHaveCount(4);
         const count = await navIcons.count();
         
         for (let i = 0; i < count; i++) {
@@ -51,14 +62,7 @@ test.describe('Viewport Navigation', () => {
         for (const pagePath of pages) {
             await page.goto(pagePath);
             
-            const navSidebar = page.locator('.nav-sidebar');
-            await expect(navSidebar).toBeVisible();
-            
-            const appContainer = page.locator('.app-container');
-            const paddingTop = await appContainer.evaluate(el => 
-                window.getComputedStyle(el).paddingTop
-            );
-            expect(paddingTop).toBe('60px');
+            await expectNavigationClearance(page);
         }
     });
 });

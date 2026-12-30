@@ -1,5 +1,5 @@
 // Mobile test utilities
-import { test as base } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
 
 // Mobile-specific test fixture
 export const mobileTest = base.extend({
@@ -43,4 +43,30 @@ export async function waitForResponsiveLayout(page) {
         // Fallback: just wait a bit more
         return page.waitForTimeout(1000);
     });
+}
+
+export async function expectFullScreenPanel(page) {
+    const panel = page.locator('#detailPanel.open');
+    await expect(panel).toBeVisible();
+    // The entrance animation translates the panel before it reaches the left edge.
+    await expect.poll(() => panel.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize() });
+}
+
+export async function expectCompactControls(page) {
+    await expect(page.locator('.sidebar')).toBeHidden();
+    await expect(page.locator('#floatingFilterBtn')).toBeInViewport();
+    await expect(page.locator('#navSidebar .nav-collapsed-icons')).toBeInViewport();
+}
+
+export async function expectDesktopControls(page) {
+    await expect(page.locator('.sidebar')).toBeVisible();
+    await expect(page.locator('.mobile-filter-sheet')).not.toHaveClass(/open/);
+    // The same button toggles the sidebar on desktop.
+    const trigger = page.locator('#floatingFilterBtn');
+    await expect(trigger).toBeInViewport();
+    await trigger.click();
+    await expect(page.locator('#sidebarToggle')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.mobile-filter-sheet')).not.toHaveClass(/open/);
+    await trigger.click();
+    await expect(page.locator('#sidebarToggle')).toHaveAttribute('aria-expanded', 'true');
 }

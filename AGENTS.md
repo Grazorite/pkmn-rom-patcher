@@ -6,7 +6,7 @@
 
 ## Active Project Status
 
-2026-12-29 — UROMM-04 review fixes verified on synthetic data. [Draft PR 17](https://github.com/Grazorite/pkmn-rom-patcher/pull/17) awaits independent review against dev. No merge or deployment.
+2026-12-30 — PR 17 merged into dev at 8cac6f3. UROMM-05 is verified locally against that base and awaits independent review. No deployment.
 
 ## Live Kanban Board
 
@@ -15,6 +15,8 @@
 ### In Progress
 
 ### Done
+
+- [x] [UROMM-05] Codex verified compact details, navigation, floating controls, upload readiness and Submit persistence.
 
 - [x] [UROMM-04] Verify browser history and repair compact filters, focus, curated art and card activation.
 
@@ -29,6 +31,14 @@
 Follow the current request and read the newest log first. Preserve existing edits. Record scope and ownership before work. Verify before completion and archive entries beyond five completed tasks and five handovers.
 
 ## Reverse-Chronological Handover Log
+
+### 2026-12-30 — [UROMM-05] Compact details and browser regressions
+
+- **Changed:** Fixed scrolling and tab access in `adaptive-detail-panel.css`, viewport anchoring in `page-transitions.js` and early autosave in `submit-form.js`. Corrected stale controls and upload timing in browser tests.
+- **Verified:** 67 unit, 71 broad and three root checks passed. Pixel 5 emulation passed 25. Firefox and WKWebView passed focused synthetic checks. See [browser notes](context/README.md#browser-regressions).
+- **Not verified / known gaps:** Pinned Firefox/WebKit, physical phones, native file choosers and production.
+- **Next agent should:** Independently review against dev before integration.
+- **Working-tree state:** Local `codex/uromm-05-mobile-regressions` based on 8cac6f3. No push.
 
 ### 2026-12-29 — [UROMM-04] PR 17 review corrections
 
@@ -65,15 +75,3 @@ Follow the current request and read the newest log first. Preserve existing edit
 **Next agent should:** Include the discovery dependencies listed in [project context](context/README.md) when preparing changes.
 
 **Working-tree state:** Local, uncommitted on dev. Prior edits preserved.
-
-### 2026-12-21 — UROMM-01 accepted
-
-**Changed:** Kiro requested and accepted the revised refresh test in `tests/integration/discovery-redesign.spec.js`. All browsers check recent order and curated visibility. Firefox can restore form values independently, so only other browsers assert control resets.
-
-**Verified:** 66 Vitest cases, 16 desktop Chrome and six Pixel 5 emulation cases passed. A separate headless Firefox check reproduced the stale controls with synthetic data.
-
-**Not verified / known gaps:** Full Firefox suite, WebKit, mobile Safari and physical devices untested. Firefox mismatch remains open.
-
-**Next agent should:** Reproduce the Firefox issue before any authorized app fix.
-
-**Working-tree state:** Uncommitted on dev. App files and other edits preserved.

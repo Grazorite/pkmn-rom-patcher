@@ -90,7 +90,11 @@
                 if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
                     const panel = mutation.target;
                     if (panel.id === 'detailPanel' && closeBtn && filterBtn) {
-                        if (panel.classList.contains('open')) {
+                        // Keep every close path in sync. CSS limits the lock to full-screen panels.
+                        const open = panel.classList.contains('open');
+                        document.documentElement.classList.toggle('detail-panel-open', open);
+                        document.body.classList.toggle('detail-panel-open', open);
+                        if (open) {
                             // Start cross-fade: filter out, close in
                             filterBtn.classList.remove('visible');
                             closeBtn.style.display = 'flex';

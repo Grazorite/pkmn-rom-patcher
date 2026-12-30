@@ -6,24 +6,28 @@
         left: 0;
         width: 100vw;
         height: 100vh;
-        z-index: 1100;
+        height: 100dvh;
+        z-index: var(--z-mobile-sheets);
+        overscroll-behavior: contain;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
     }
     
     /* Prevent background scroll when panel is open */
+    html.detail-panel-open,
     body.detail-panel-open {
         overflow: hidden;
-        position: fixed;
-        width: 100%;
+        overscroll-behavior: none;
+    }
+
+    /* Release its flex slot so Close stays at the edge, clear of the Links tab. */
+    .detail-panel-open #backToTop {
+        display: none;
     }
     
-    /* Mobile detail header */
+    /* The header can exceed the viewport. Only the floating Close control stays fixed. */
     .detail-header {
-        position: sticky;
-        top: 0;
         background: var(--bg-primary);
-        z-index: 1101;
         padding: 1rem;
         border-bottom: 1px solid var(--border-color);
         display: flex;

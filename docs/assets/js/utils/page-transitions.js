@@ -34,8 +34,8 @@
     }
     
     function initPageTransitions() {
-        // Add transition container class to main content
-        const container = document.querySelector('.app-container') || document.body;
+        // Transform the home content, leaving fixed controls anchored to the viewport.
+        const container = document.querySelector('.app-container, body > .container') || document.body;
         container.classList.add('page-transition-container');
         
         // Initialize content reveal
