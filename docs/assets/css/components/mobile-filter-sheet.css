@@ -1,10 +1,10 @@
 /* The library's inline body layout containment otherwise anchors fixed controls
    to the full page height instead of the viewport. */
-@media (max-width: 768px) {
-    body {
-        contain: style;
-    }
+body {
+    contain: style;
+}
 
+@media (max-width: 768px) {
     .nav-sidebar {
         --z-mobile-nav: var(--z-sidebar);
     }

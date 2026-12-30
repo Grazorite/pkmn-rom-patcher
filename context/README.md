@@ -22,7 +22,7 @@ Use `Utils.runWhenIdle` for deferred library work, icon setup and image preloadi
 
 ### Compact library filters
 
-At 768 CSS pixels and below, [MobileFilterSheet](../docs/assets/js/mobile/mobile-filter-sheet.js) moves the sidebar controls into the sheet. Closing it or widening the viewport returns the same nodes to the sidebar. Keep one search input and one set of checkbox IDs so listeners, labels and restored values stay connected. The [sheet stylesheet](../docs/assets/css/components/mobile-filter-sheet.css) keeps layout containment off the mobile body so fixed controls stay in the viewport.
+At 768 CSS pixels and below, [MobileFilterSheet](../docs/assets/js/mobile/mobile-filter-sheet.js) moves the sidebar controls into the sheet. Closing it or widening the viewport returns the same nodes to the sidebar. Keep one search input and one set of checkbox IDs so listeners, labels and restored values stay connected. The [sheet stylesheet](../docs/assets/css/components/mobile-filter-sheet.css) keeps layout containment off the library body at every width so fixed controls stay in the viewport.
 
 For [mobile discovery checks](../tests/mobile/discovery-redesign-mobile.spec.js), scroll to Sort first and check the filter button and navigation are still on screen. Open the sheet, search for Quest and tap the GBA label. Expect four cards before filtering and three afterward. Check reopen, desktop resize, Back and reload. Include 320×568 and 568×320 to catch clipping in both orientations.
 
@@ -33,3 +33,13 @@ Run [discovery review](../tests/integration/discovery-review.spec.js) and [mobil
 Keep the background inert while the dialog is open. Tab wraps between Close and the last available control. Escape returns focus to the floating button. Use [UIManager](../docs/assets/js/modules/ui.js) to keep expansion and keyboard access together. When a checkbox is rebuilt, restore focus to its replacement or its group button. Use the [sidebar focus outline](../docs/assets/css/components/sidebar.css) with the existing [text token](../docs/assets/css/base/variables.css).
 
 [Library card events](../docs/assets/js/modules/library-app.js) handle both the grid and curated rows. Leave View All to the section renderer. After replacing rows, register the new artwork with the [image loader](../docs/assets/js/utils/image-loader.js). Check both ends of each row with invented SVG and a missing image. Verify that badges only filter and that repeated rendering still opens details exactly once.
+
+### Browser regressions
+
+In [compact details](../tests/mobile/mobile-detail-panel.spec.js), wait for the opening animation to reach the viewport edges. Scroll the panel to its end and try another gesture. The document must keep its position through close. At 320×568 the floating Close button must leave Links reachable even without icons. At 568×320 the header must scroll away so the tabs work. Widening the window beyond 768px restores document scrolling. Close and reopening within the 150 ms cross-fade cancels the prior timer; after both transitions, the visible floating control must match the current panel and the document lock. The reverse quick close must not retain the visible class.
+
+The [navigation bar](../docs/assets/css/components/viewport-navigation.css) is 60px tall with a 24px content gap. The floating filter button opens the compact sheet or toggles the desktop sidebar. On Home, the transition belongs to the content so Back to Top stays anchored to the viewport.
+
+Run the [patcher integration checks](../tests/integration/patcher.spec.js) with the local worker scripts available. The tests supply an invented IPS record and 4096 zero bytes with CRC32 `c71c0011`. Wait until the file input is enabled. Playwright can otherwise set a disabled input before initialization clears it.
+
+The [Submit persistence test](../tests/core/state-persistence.spec.js) holds animation frames until navigation. Once the base options and fields exist, restore values and bind autosave before deferring visual updates.
