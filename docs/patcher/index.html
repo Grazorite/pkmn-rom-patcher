@@ -69,7 +69,7 @@
         #rom-patcher-container {
             width: 100% !important;
             max-width: none !important;
-            min-width: auto !important;
+            min-width: 0 !important;
         }
         
         /* Fix ROM file input padding */
@@ -224,7 +224,7 @@
                 </div>
                 
                 <div class="selected-patch" id="selectedPatch" style="display: none; position: relative;">
-                    <button class="close-btn" id="closePatchDescription" style="position: absolute; top: 0.75rem; right: 0.75rem; z-index: 10;">
+                    <button type="button" aria-label="Close patch details" class="close-btn" id="closePatchDescription" style="position: absolute; top: 0.75rem; right: 0.75rem; z-index: 10;">
                         <i data-lucide="x" width="20" height="20"></i>
                     </button>
                     <div id="selectedPatchBanner" class="detail-banner"></div>
