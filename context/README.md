@@ -36,7 +36,7 @@ Keep the background inert while the dialog is open. Tab wraps between Close and 
 
 ### Browser regressions
 
-In [compact details](../tests/mobile/mobile-detail-panel.spec.js), wait for the opening animation to reach the viewport edges. Scroll the panel to its end and try another gesture. The document must keep its position through close. At 320×568 the floating Close button must leave Links reachable even without icons. At 568×320 the header must scroll away so the tabs work. Widening the window beyond 768px restores document scrolling.
+In [compact details](../tests/mobile/mobile-detail-panel.spec.js), wait for the opening animation to reach the viewport edges. Scroll the panel to its end and try another gesture. The document must keep its position through close. At 320×568 the floating Close button must leave Links reachable even without icons. At 568×320 the header must scroll away so the tabs work. Widening the window beyond 768px restores document scrolling. Close and reopening within the 150 ms cross-fade cancels the prior timer; after both transitions, the visible floating control must match the current panel and the document lock. The reverse quick close must not retain the visible class.
 
 The [navigation bar](../docs/assets/css/components/viewport-navigation.css) is 60px tall with a 24px content gap. The floating filter button opens the compact sheet or toggles the desktop sidebar. On Home, the transition belongs to the content so Back to Top stays anchored to the viewport.
 

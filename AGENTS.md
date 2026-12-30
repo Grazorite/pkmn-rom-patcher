@@ -6,7 +6,7 @@
 
 ## Active Project Status
 
-2026-12-30 — PR 17 merged into dev at 8cac6f3. UROMM-05 is verified locally against that base and awaits independent review. No deployment.
+2026-12-30 — PR 17 merged into dev at 8cac6f3. UROMM-05 exact source passed independent review and the rapid compact-detail toggle regression. Source integration targets dev only; master and the public site remain unchanged.
 
 ## Live Kanban Board
 
@@ -16,7 +16,7 @@
 
 ### Done
 
-- [x] [UROMM-05] Codex verified compact details, navigation, floating controls, upload readiness and Submit persistence.
+- [x] [UROMM-05] Verify compact details, navigation, rapid Close/filter transitions, upload readiness and Submit persistence. Independent exact runtime review passed.
 
 - [x] [UROMM-04] Verify browser history and repair compact filters, focus, curated art and card activation.
 
@@ -31,6 +31,18 @@
 Follow the current request and read the newest log first. Preserve existing edits. Record scope and ownership before work. Verify before completion and archive entries beyond five completed tasks and five handovers.
 
 ## Reverse-Chronological Handover Log
+
+### 2026-12-30 — [UROMM-05] Verify rapid detail transitions
+
+**Changed:** Cancel the previous floating-control timer when panel state changes. Retain the original transition target precedence. Add deterministic close/reopen and reverse-race coverage.
+
+**Verified:** Prior candidate failed: Close had the visible class but was hidden. Fixed candidate passed both directions; 67 unit, 72 broad Chromium, 3 root, 12 review, 74 discovery and 26 Pixel 5 checks. Independent Kiro source review passed; test-only timer stabilization rerun. Counts overlap.
+
+**Not verified / known gaps:** Pinned Firefox/WebKit, real Safari/mobile touch, native file chooser and public deployment. Earlier focused Firefox/WKWebView evidence applies to the previous candidate.
+
+**Next agent should:** Finish physical mobile Safari acceptance before any public release. Keep master unchanged.
+
+**Working-tree state:** Isolated source-only candidate targeting dev; no live release.
 
 ### 2026-12-30 — [UROMM-05] Compact details and browser regressions
 
@@ -63,15 +75,3 @@ Follow the current request and read the newest log first. Preserve existing edit
 - **Not verified / known gaps:** No physical mobile device, full Safari suite or live site check.
 - **Next agent should:** Keep the late-clear and intentional-edit regressions together.
 - **Working-tree state:** dev, following 0c9fcd8. Local commit only.
-
-### 2026-12-21 — UROMM-02 Firefox refresh
-
-**Changed:** Kiro synchronized controls in `library-app.js`, disabled native form restoration in `docs/library/index.html`, and removed the Firefox exception in `tests/integration/discovery-redesign.spec.js`.
-
-**Verified:** Codex reproduced stale values before the fix. Installed headless Firefox reset both fields and ten synthetic results after the fix. Same-tab navigation and history Back preserved the query, sort, two filters and two results. All 66 Vitest and 22 Chrome cases passed, including six Pixel 5 emulations. Kiro accepted the evidence.
-
-**Not verified / known gaps:** Full Playwright Firefox, WebKit, physical devices and production.
-
-**Next agent should:** Include the discovery dependencies listed in [project context](context/README.md) when preparing changes.
-
-**Working-tree state:** Local, uncommitted on dev. Prior edits preserved.

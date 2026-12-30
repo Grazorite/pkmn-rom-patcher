@@ -103,6 +103,43 @@ test.describe('Mobile Detail Panel', () => {
         await expect(page.locator('#linksTab')).toBeVisible();
     });
 
+    test('rapidly reopening a different card keeps the floating Close control visible', async ({ page }) => {
+        await openCard(page);
+        await expect(page.locator('#floatingCloseBtn')).toHaveClass(/visible/);
+        await page.clock.install();
+        await page.clock.pauseAt(new Date(Date.now() + 1000));
+        const panel = page.locator('#detailPanel');
+        const close = page.locator('#floatingCloseBtn');
+        const filter = page.locator('#floatingFilterBtn');
+        await close.evaluate(el => el.click());
+        await expect(panel).not.toHaveClass(/open/);
+        await page.clock.runFor(40);
+        const next = page.locator('#hackGrid .hack-card-title').nth(1);
+        const nextTitle = await next.textContent();
+        await next.evaluate(el => el.click());
+        await expect(panel).toHaveClass(/open/);
+        await expect(page.locator('#detailTitle')).toHaveText(nextTitle.trim());
+        await page.clock.runFor(350);
+        await expect(close).toHaveClass(/visible/);
+        await expect(close).toBeVisible();
+        await expect(filter).not.toHaveClass(/visible/);
+        await expect(page.locator('html')).toHaveClass(/detail-panel-open/);
+        await close.evaluate(el => el.click());
+        await page.clock.runFor(350);
+        await expect(close).toBeHidden();
+        await expect(filter).toHaveClass(/visible/);
+        await expect(page.locator('html')).not.toHaveClass(/detail-panel-open/);
+        // The reverse race must not leave an invisible button with a stale visible class.
+        await next.evaluate(el => el.click());
+        await page.clock.runFor(40);
+        await close.evaluate(el => el.click());
+        await page.clock.runFor(350);
+        await expect(close).toBeHidden();
+        await expect(close).not.toHaveClass(/visible/);
+        await expect(filter).toHaveClass(/visible/);
+        await expect(page.locator('html')).not.toHaveClass(/detail-panel-open/);
+    });
+
     test('resizing an open panel unlocks desktop scrolling and relocks on return', async ({ page }) => {
         await openCard(page);
         await page.setViewportSize({ width: 900, height: 667 });
