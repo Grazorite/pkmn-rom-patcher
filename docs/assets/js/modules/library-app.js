@@ -454,7 +454,13 @@ class ROMLibraryApp {
         });
         document.addEventListener('keydown', event => {
             if (event.key !== 'Enter' && event.key !== ' ') return;
-            const button = event.target.closest('.filter-group h4, #curatedSections [role="button"]');
+            // A badge can move focus to a native filter chip during the same
+            // key press. Do not let its repeated keydown toggle the new filter.
+            if (event.repeat && event.target.closest('#filterBar .tag-chip')) {
+                event.preventDefault();
+                return;
+            }
+            const button = event.target.closest('.filter-group h4, #curatedSections [role="button"], #hackGrid [role="button"]');
             if (!button) return;
             event.preventDefault();
             if (!event.repeat) button.click();
@@ -542,7 +548,8 @@ class ROMLibraryApp {
                     const value = badge.textContent.trim();
                     this.searchManager.setFilter(filterType, value, true);
                     this.updateFilterCheckbox(filterType, value, true);
-                    const keyboard = badge === document.activeElement;
+                    // Pointer and touch also focus tabindex controls; only keyboard/synthetic activation restores chip focus.
+                    const keyboard = e.detail === 0 && badge === document.activeElement;
                     this.applyFilters();
                     this.saveState();
                     if (keyboard) this.filterBarRenderer?.focusChip(filterType, value);
@@ -603,11 +610,7 @@ class ROMLibraryApp {
             return this.uiManager.createHackCard(hack, colors);
         });
         container.querySelectorAll('img[data-src]').forEach(img => imageLoader.observe(img));
-        container.querySelectorAll('.hack-card-title, .badge-rom, .badge-system, .badge-difficulty').forEach(el => {
-            el.setAttribute('role', 'button');
-            el.tabIndex = 0;
-            if (el.matches('.badge')) el.setAttribute('aria-label', 'Filter by ' + el.textContent.trim());
-        });
+        this.uiManager.prepareCardAccessibility(container);
     }
 
     renderFilterBar() {

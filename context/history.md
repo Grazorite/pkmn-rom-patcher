@@ -1,5 +1,19 @@
 # Handover archive
 
+Archived Done item: - [x] [UROMM-07] Keep compact patch controls in the viewport and prevent old timers from hiding or duplicating a newer detail panel. Actual synthetic touch and keyboard checks passed.
+
+### 2026-12-31 — [UROMM-07] Compact patch details and rapid switching
+
+**Changed:** A shrinkable single-column grid and 44px compact Close prevent viewport expansion. Label both Close variants, return keyboard focus to search, and guard detail timers by generation and live DOM identity.
+
+**Verified:** At 320/393px the original viewport expanded to 547px. Actual taps failed. Old hide timers also hid a new panel; a replaced node could duplicate its ID. Candidate 25 worker cases passed at 320/393/568/1280px, three keyboard-only mobile skips, 32 focused integration and 67 unit checks. Independent Kiro recheck passed.
+
+**Not verified / known gaps:** Physical touch/Safari/Firefox, native file chooser and public deployment.
+
+**Next agent should:** Verify on actual mobile before public release.
+
+**Working-tree state:** Source-only dev candidate.
+
 Archived Done item: - [x] [UROMM-06] Recover from Apply/checksum worker failures, preserve intact retries and revalidate changed input. Synthetic exact-output regressions and independent review passed.
 
 ### 2026-12-31 — [UROMM-06] Processing-worker recovery
