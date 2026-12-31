@@ -1,5 +1,15 @@
 # Handover archive
 
+Archived Done item: - [x] [UROMM-04] Verify browser history and repair compact filters, focus, curated art and card activation.
+
+### 2026-12-30 — [UROMM-05] Compact details and browser regressions
+
+- **Changed:** Fixed scrolling and tab access in `adaptive-detail-panel.css`, viewport anchoring in `page-transitions.js` and early autosave in `submit-form.js`. Corrected stale controls and upload timing in browser tests.
+- **Verified:** 67 unit, 71 broad and three root checks passed. Pixel 5 emulation passed 25. Firefox and WKWebView passed focused synthetic checks. See [browser notes](context/README.md#browser-regressions).
+- **Not verified / known gaps:** Pinned Firefox/WebKit, physical phones, native file choosers and production.
+- **Next agent should:** Independently review against dev before integration.
+- **Working-tree state:** Local `codex/uromm-05-mobile-regressions` based on 8cac6f3. No push.
+
 Archived Done item: - [x] UROMM-03 — Cover library Back, Forward and refresh on desktop and mobile.
 
 ### 2026-12-29 — [UROMM-04] PR 17 review corrections
