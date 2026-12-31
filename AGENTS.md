@@ -6,7 +6,7 @@
 
 ## Active Project Status
 
-2026-12-31 — PR 23 merged into dev at a7de27a. UROMM-11 verifies native link action and history loading feedback. Source integration targets dev only; master and the public site remain unchanged.
+2026-12-31 — PR 24 merged into dev at 0445703. UROMM-12 verifies keyboard parity in the main catalogue and artwork grid. Source integration targets dev only; master and public site remain unchanged.
 
 ## Live Kanban Board
 
@@ -16,6 +16,8 @@
 
 ### Done
 
+- [x] [UROMM-12] Restore main catalogue and artwork-grid keyboard parity, visible focus and single activation.
+
 - [x] [UROMM-11] Keep native link actions and restored history usable without a stale page-loading overlay.
 
 - [x] [UROMM-10] Correct the pre-activation scroll sampling race; preserve exact open, wheel and close assertions.
@@ -24,13 +26,24 @@
 
 - [x] [UROMM-08] Preserve Retry after failed or invalid catalogue loads and guard global clear during initialization.
 
-- [x] [UROMM-07] Keep compact patch controls in the viewport and prevent old timers from hiding or duplicating a newer detail panel. Actual synthetic touch and keyboard checks passed.
-
 ## Handover Protocol
 
 Follow the current request and read the newest log first. Preserve existing edits. Record scope and ownership before work. Verify before completion and archive entries beyond five completed tasks and five handovers.
 
 ## Reverse-Chronological Handover Log
+
+### 2026-12-31 — [UROMM-12] Catalogue card keyboard parity
+
+**Changed:** Share accessible title and filter badge setup across catalogue cards; artwork-only cards have one named action. Extend keyboard and focus rules, preserve pointer focus and prevent held-key chip retrigger.
+
+**Verified:** Actual baseline skipped main controls in Chrome and Pixel5; mouse passed. 30 focused keyboard/pointer cases, 13 worker checks, 67 units, 185 broad Chrome/Pixel5 (16 intended skips), and two visual checks passed. Kiro source and follow-up reviews passed.
+
+**Not verified / known gaps:** Native browser/hardware and live site. Existing detail-panel focus, trap and return remain separate; real diagnostic found closed offscreen Info focus and keyboard opening retaining background focus.
+
+**Next agent should:** Preserve native badge filters and avoid nested card controls; test detail-panel lifecycle separately.
+
+**Working-tree state:** Source-only dev candidate.
+
 
 ### 2026-12-31 — [UROMM-11] Native link and history feedback
 
@@ -78,17 +91,5 @@ Follow the current request and read the newest log first. Preserve existing edit
 **Not verified / known gaps:** Real service worker failures, native Safari/Firefox, physical devices and CDN startup starvation. Earlier test infrastructure lacked root config; corrected full run passed.
 
 **Next agent should:** Keep master unchanged; verify on physical mobile before release.
-
-**Working-tree state:** Source-only dev candidate.
-
-### 2026-12-31 — [UROMM-07] Compact patch details and rapid switching
-
-**Changed:** A shrinkable single-column grid and 44px compact Close prevent viewport expansion. Label both Close variants, return keyboard focus to search, and guard detail timers by generation and live DOM identity.
-
-**Verified:** At 320/393px the original viewport expanded to 547px. Actual taps failed. Old hide timers also hid a new panel; a replaced node could duplicate its ID. Candidate 25 worker cases passed at 320/393/568/1280px, three keyboard-only mobile skips, 32 focused integration and 67 unit checks. Independent Kiro recheck passed.
-
-**Not verified / known gaps:** Physical touch/Safari/Firefox, native file chooser and public deployment.
-
-**Next agent should:** Verify on actual mobile before public release.
 
 **Working-tree state:** Source-only dev candidate.

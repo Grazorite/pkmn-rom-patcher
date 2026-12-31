@@ -150,6 +150,21 @@ export class UIManager {
             `;
         }
 
+    // The same interactive controls are available in curated and main results.
+    // Keep the full card container non-interactive when it has filter buttons.
+    prepareCardAccessibility(container, artworkOnly = false) {
+        const selector = artworkOnly
+            ? '.hack-card'
+            : '.hack-card-title, .badge-rom, .badge-system, .badge-difficulty';
+        container.querySelectorAll(selector).forEach(el => {
+            el.setAttribute('role', 'button');
+            el.tabIndex = 0;
+            const title = artworkOnly && el.getAttribute('title');
+            if (title) el.setAttribute('aria-label', title);
+            else if (el.matches('.badge')) el.setAttribute('aria-label', 'Filter by ' + el.textContent.trim());
+        });
+    }
+
     async renderHacks(hacks, viewMode = 'card', append = false, systemColors = null) {
             const grid = document.getElementById('hackGrid');
             if (!grid) return;
@@ -180,6 +195,7 @@ export class UIManager {
                     } else {
                         grid.innerHTML = cardsHtml;
                     }
+                    this.prepareCardAccessibility(grid, viewMode === 'grid');
                 }
             ]);
 

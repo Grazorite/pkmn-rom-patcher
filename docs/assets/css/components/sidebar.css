@@ -600,7 +600,13 @@
 .filter-option input:focus-visible,
 .mobile-filter-close:focus-visible,
 .tag-chip:focus-visible,
-.curated-section [role="button"]:focus-visible {
+.curated-section [role="button"]:focus-visible,
+.hack-grid [role="button"]:focus-visible {
     outline: 2px solid var(--text-primary);
     outline-offset: 2px;
+}
+
+/* Keep the artwork-only focus indicator inside the clipped card. */
+.hack-grid.grid-view .hack-card[role="button"]:focus-visible {
+    outline-offset: -4px;
 }
