@@ -6,7 +6,7 @@
 
 ## Active Project Status
 
-2026-12-31 — PR 21 merged into dev at 8e2cc94. UROMM-09 verifies canonical manifest recovery under a controlling service worker. Source integration targets dev only; master and the public site remain unchanged.
+2026-12-31 — PR 22 merged into dev at 102b61c. UROMM-10 verifies the compact detail-panel scroll assertion at actual activation. Source integration targets dev only; master and the public site remain unchanged.
 
 ## Live Kanban Board
 
@@ -16,6 +16,8 @@
 
 ### Done
 
+- [x] [UROMM-10] Correct the pre-activation scroll sampling race; preserve exact open, wheel and close assertions.
+
 - [x] [UROMM-09] Preserve valid catalogue snapshots and report actual offline failure; leave canonical non-GET requests uncached.
 
 - [x] [UROMM-08] Preserve Retry after failed or invalid catalogue loads and guard global clear during initialization.
@@ -24,13 +26,23 @@
 
 - [x] [UROMM-06] Recover from Apply/checksum worker failures, preserve intact retries and revalidate changed input. Synthetic exact-output regressions and independent review passed.
 
-- [x] [UROMM-05] Verify compact details, navigation, rapid Close/filter transitions, upload readiness and Submit persistence. Independent exact runtime review passed.
-
 ## Handover Protocol
 
 Follow the current request and read the newest log first. Preserve existing edits. Record scope and ownership before work. Verify before completion and archive entries beyond five completed tasks and five handovers.
 
 ## Reverse-Chronological Handover Log
+
+### 2026-12-31 — [UROMM-10] Compact scroll acceptance
+
+**Changed:** Test-only. Capture trusted card activation before delegated opening, check position immediately after open, and retain exact wheel/close/unlock checks. Add direct mouse/touch with intervening scroll.
+
+**Verified:** Actual old test sampled 1104, auto-scrolled 1425→780 before activation, then failed expecting 1104. No locked scroll event. Final 20 focused repeats, four reduced-motion, 67 units and 128 broad browser cases passed; 11 intended skips. Kiro causal and independent reviews accepted.
+
+**Not verified / known gaps:** Native Safari/Firefox, physical touch, live site. No demonstrated post-activation product drift.
+
+**Next agent should:** Keep exact activation boundary; do not relax equality.
+
+**Working-tree state:** Test-only dev candidate; product code unchanged.
 
 ### 2026-12-31 — [UROMM-09] Manifest service-worker recovery
 
@@ -79,15 +91,3 @@ Follow the current request and read the newest log first. Preserve existing edit
 **Next agent should:** Run physical mobile acceptance before release; keep master unchanged.
 
 **Working-tree state:** Isolated source-only dev candidate.
-
-### 2026-12-30 — [UROMM-05] Verify rapid detail transitions
-
-**Changed:** Cancel the previous floating-control timer when panel state changes. Retain the original transition target precedence. Add deterministic close/reopen and reverse-race coverage.
-
-**Verified:** Prior candidate failed: Close had the visible class but was hidden. Fixed candidate passed both directions; 67 unit, 72 broad Chromium, 3 root, 12 review, 74 discovery and 26 Pixel 5 checks. Independent Kiro source review passed; test-only timer stabilization rerun. Counts overlap.
-
-**Not verified / known gaps:** Pinned Firefox/WebKit, real Safari/mobile touch, native file chooser and public deployment. Earlier focused Firefox/WKWebView evidence applies to the previous candidate.
-
-**Next agent should:** Finish physical mobile Safari acceptance before any public release. Keep master unchanged.
-
-**Working-tree state:** Isolated source-only candidate targeting dev; no live release.
