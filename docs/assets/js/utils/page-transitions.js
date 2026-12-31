@@ -3,6 +3,7 @@
     'use strict';
     
     let loadingOverlay = null;
+    let pendingShow = null;
     let preloadCache = new Set();
     
     function createLoadingOverlay() {
@@ -73,20 +74,60 @@
         document.head.appendChild(link);
     }
     
+    function sameOriginLinkURL(link) {
+        const href = link?.getAttribute('href');
+        if (href == null) return null;
+        try {
+            const url = new URL(href, document.baseURI);
+            return ['http:', 'https:'].includes(url.protocol) && url.origin === window.location.origin ? url : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function isSameTabDocumentLink(link, url) {
+        if (!url || link.hasAttribute('download')) return false;
+        const target = (link.getAttribute('target') ||
+            document.querySelector('base[target]')?.getAttribute('target') || '_self').toLowerCase();
+        if (target !== '_self' && !(target === '_top' && window.top === window) &&
+            !(target === '_parent' && window.parent === window)) return false;
+        const current = new URL(window.location.href);
+        // A same-document fragment (including an empty #) does not unload the page.
+        return !(url.pathname === current.pathname && url.search === current.search && url.href.includes('#'));
+    }
+
     function setupNavigationPreloading() {
         // Preload on hover
         document.addEventListener('mouseover', function(e) {
-            const link = e.target.closest('a[href]');
-            if (link && link.href && link.href.startsWith(window.location.origin)) {
-                preloadPage(link.href);
-            }
+            const url = sameOriginLinkURL(e.target.closest?.('a[href]'));
+            if (url) preloadPage(url.href);
         });
-        
-        // Show loading on navigation
+
+        // Show loading only for an unmodified primary action in this document.
         document.addEventListener('click', function(e) {
-            const link = e.target.closest('a[href]');
-            if (link && link.href && link.href.startsWith(window.location.origin)) {
-                showLoading();
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            const link = e.target.closest?.('a[href]');
+            if (!isSameTabDocumentLink(link, sameOriginLinkURL(link))) return;
+            // A later click listener can still cancel navigation. Wait for
+            // propagation to finish without taking over native anchor behavior.
+            clearTimeout(pendingShow);
+            pendingShow = setTimeout(() => {
+                pendingShow = null;
+                if (!e.defaultPrevented && link.isConnected &&
+                    isSameTabDocumentLink(link, sameOriginLinkURL(link))) showLoading();
+            }, 0);
+        });
+
+        // A history restore can revive the DOM with its departure spinner.
+        // Cancel pending work on departure and clear stale feedback on restore.
+        window.addEventListener('pagehide', () => {
+            clearTimeout(pendingShow);
+            pendingShow = null;
+        });
+        window.addEventListener('pageshow', event => {
+            if (event.persisted && loadingOverlay) {
+                loadingOverlay.remove();
+                loadingOverlay = null;
             }
         });
     }

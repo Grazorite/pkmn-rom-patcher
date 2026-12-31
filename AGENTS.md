@@ -6,7 +6,7 @@
 
 ## Active Project Status
 
-2026-12-31 — PR 22 merged into dev at 102b61c. UROMM-10 verifies the compact detail-panel scroll assertion at actual activation. Source integration targets dev only; master and the public site remain unchanged.
+2026-12-31 — PR 23 merged into dev at a7de27a. UROMM-11 verifies native link action and history loading feedback. Source integration targets dev only; master and the public site remain unchanged.
 
 ## Live Kanban Board
 
@@ -16,6 +16,8 @@
 
 ### Done
 
+- [x] [UROMM-11] Keep native link actions and restored history usable without a stale page-loading overlay.
+
 - [x] [UROMM-10] Correct the pre-activation scroll sampling race; preserve exact open, wheel and close assertions.
 
 - [x] [UROMM-09] Preserve valid catalogue snapshots and report actual offline failure; leave canonical non-GET requests uncached.
@@ -24,13 +26,24 @@
 
 - [x] [UROMM-07] Keep compact patch controls in the viewport and prevent old timers from hiding or duplicating a newer detail panel. Actual synthetic touch and keyboard checks passed.
 
-- [x] [UROMM-06] Recover from Apply/checksum worker failures, preserve intact retries and revalidate changed input. Synthetic exact-output regressions and independent review passed.
-
 ## Handover Protocol
 
 Follow the current request and read the newest log first. Preserve existing edits. Record scope and ownership before work. Verify before completion and archive entries beyond five completed tasks and five handovers.
 
 ## Reverse-Chronological Handover Log
+
+### 2026-12-31 — [UROMM-11] Native link and history feedback
+
+**Changed:** Show loading for ordinary same-tab document links only, recheck late cancellation, resolve exact origin and clear pending/stale feedback on pagehide and persisted pageshow.
+
+**Verified:** Six original failure cases, real BFCache red and subsequent fixes. 67 unit, 155 broad Chrome/Pixel5 (16 intended skips), eight additional patcher and 29 strengthened BFCache-enabled focused checks (three desktop-only skips) passed. Real restored documents had an actual departure overlay. Independent Kiro accepted the click logic.
+
+**Not verified / known gaps:** Safari/Firefox, physical devices, live site. Aborted document loads or attachment responses without download attributes are separate pre-existing cases.
+
+**Next agent should:** Keep native link ownership and history restoration; do not remove pending-load feedback.
+
+**Working-tree state:** Source-only dev candidate.
+
 
 ### 2026-12-31 — [UROMM-10] Compact scroll acceptance
 
@@ -79,15 +92,3 @@ Follow the current request and read the newest log first. Preserve existing edit
 **Next agent should:** Verify on actual mobile before public release.
 
 **Working-tree state:** Source-only dev candidate.
-
-### 2026-12-31 — [UROMM-06] Processing-worker recovery
-
-**Changed:** `RomPatcher.webapp.js` captures transferred input ownership, clears failed selections and stale checksums, recreates failed workers on retry, and revalidates changed inputs. Worker errors display as text.
-
-**Verified:** 67 unit; 26 affected Chrome cases, six worker cases on desktop and mobile, and 31 discovery/36 Pixel 5 passing case lines. Two runner teardowns stalled. Kiro passed the corrected stale validation.
-
-**Not verified / known gaps:** Native Safari, file chooser, production and narrow-screen Close hit-testing during an artificially held worker reply; the mobile state test uses the existing handler.
-
-**Next agent should:** Run physical mobile acceptance before release; keep master unchanged.
-
-**Working-tree state:** Isolated source-only dev candidate.
