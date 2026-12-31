@@ -1,5 +1,19 @@
 # Handover archive
 
+Archived Done item: - [x] [UROMM-06] Recover from Apply/checksum worker failures, preserve intact retries and revalidate changed input. Synthetic exact-output regressions and independent review passed.
+
+### 2026-12-31 — [UROMM-06] Processing-worker recovery
+
+**Changed:** `RomPatcher.webapp.js` captures transferred input ownership, clears failed selections and stale checksums, recreates failed workers on retry, and revalidates changed inputs. Worker errors display as text.
+
+**Verified:** 67 unit; 26 affected Chrome cases, six worker cases on desktop and mobile, and 31 discovery/36 Pixel 5 passing case lines. Two runner teardowns stalled. Kiro passed the corrected stale validation.
+
+**Not verified / known gaps:** Native Safari, file chooser, production and narrow-screen Close hit-testing during an artificially held worker reply; the mobile state test uses the existing handler.
+
+**Next agent should:** Run physical mobile acceptance before release; keep master unchanged.
+
+**Working-tree state:** Isolated source-only dev candidate.
+
 Archived Done item: - [x] [UROMM-05] Verify compact details, navigation, rapid Close/filter transitions, upload readiness and Submit persistence. Independent exact runtime review passed.
 
 ### 2026-12-30 — [UROMM-05] Verify rapid detail transitions
