@@ -47,7 +47,7 @@ export default defineConfig({
       use: { 
         ...devices['Pixel 5']
       },
-      testMatch: ['**/mobile/**/*.spec.js', '**/integration/patcher-worker-recovery.spec.js'],
+      testMatch: ['**/mobile/**/*.spec.js', '**/integration/patcher-worker-recovery.spec.js', '**/integration/library-recovery.spec.js'],
     },
     {
       name: 'mobile-safari',

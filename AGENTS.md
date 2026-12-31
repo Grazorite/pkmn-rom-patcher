@@ -6,7 +6,7 @@
 
 ## Active Project Status
 
-2026-12-31 — PR 19 merged into dev at 2af852b. UROMM-07 candidate fixes compact patch details and rapid reselection. Source integration targets dev only; master and the public site remain unchanged.
+2026-12-31 — PR 20 merged into dev at d50e1f6. UROMM-08 verifies end-to-end library load failure and Retry recovery. Source integration targets dev only; master and the public site remain unchanged.
 
 ## Live Kanban Board
 
@@ -16,6 +16,8 @@
 
 ### Done
 
+- [x] [UROMM-08] Preserve Retry after failed or invalid catalogue loads and guard global clear during initialization.
+
 - [x] [UROMM-07] Keep compact patch controls in the viewport and prevent old timers from hiding or duplicating a newer detail panel. Actual synthetic touch and keyboard checks passed.
 
 - [x] [UROMM-06] Recover from Apply/checksum worker failures, preserve intact retries and revalidate changed input. Synthetic exact-output regressions and independent review passed.
@@ -24,14 +26,23 @@
 
 - [x] [UROMM-04] Verify browser history and repair compact filters, focus, curated art and card activation.
 
-- [x] UROMM-03 — Cover library Back, Forward and refresh on desktop and mobile.
-
-
 ## Handover Protocol
 
 Follow the current request and read the newest log first. Preserve existing edits. Record scope and ownership before work. Verify before completion and archive entries beyond five completed tasks and five handovers.
 
 ## Reverse-Chronological Handover Log
+
+### 2026-12-31 — [UROMM-08] Library manifest and Retry recovery
+
+**Changed:** ManifestLoader rejects non-array JSON and keeps retries. Library initialization stops on failure; global filter clear ignores calls until ready.
+
+**Verified:** Original HTTP503 and invalid-array cases failed. A separate floating-double-click red was fixed. Final 67 unit, 104 broad Chromium/Pixel5 cases with 11 intended skips, and eight expanded focused checks passed. Independent Kiro reviews passed.
+
+**Not verified / known gaps:** Real service worker failures, native Safari/Firefox, physical devices and CDN startup starvation. Earlier test infrastructure lacked root config; corrected full run passed.
+
+**Next agent should:** Keep master unchanged; verify on physical mobile before release.
+
+**Working-tree state:** Source-only dev candidate.
 
 ### 2026-12-31 — [UROMM-07] Compact patch details and rapid switching
 
@@ -76,11 +87,3 @@ Follow the current request and read the newest log first. Preserve existing edit
 - **Not verified / known gaps:** Pinned Firefox/WebKit, physical phones, native file choosers and production.
 - **Next agent should:** Independently review against dev before integration.
 - **Working-tree state:** Local `codex/uromm-05-mobile-regressions` based on 8cac6f3. No push.
-
-### 2026-12-29 — [UROMM-04] PR 17 review corrections
-
-- **Changed:** `mobile-filter-sheet.js` locks document scrolling and restores focus. `library-app.js` registers curated artwork and handles cards and badges once. Added `discovery-review.spec.js`.
-- **Verified:** 67 units, 74 discovery, 12 focused, 32 repeat and six smoke checks passed. Firefox and WKWebView passed four compact sizes and desktop history. Broader synthetic checks passed 47 of 59.
-- **Not verified / known gaps:** Twelve inherited mobile failures. Chrome needed two separate reruns after teardown stalled. Pinned Firefox/WebKit, physical devices and production untested.
-- **Next agent should:** Independently review the full draft against dev. Keep it unmerged.
-- **Working-tree state:** Isolated branch `codex/uromm-discovery-regression` follows reviewed head `a240823cc28c507b2f281e168f1e5ad61825dc71`. Local dev unchanged.

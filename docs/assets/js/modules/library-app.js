@@ -28,6 +28,7 @@ class ROMLibraryApp {
     constructor() {
         this.hacks = [];
         this.filteredHacks = [];
+        this.libraryReady = false;
         this.searchManager = new SearchManager();
         this.uiManager = new UIManager();
         this.sortManager = new SortManager();
@@ -52,7 +53,8 @@ class ROMLibraryApp {
         this.showInitialContent();
         
         // Load critical data first
-        await this.loadHacks();
+        // Keep a failed load distinct from an intentionally empty catalogue.
+        if (!(await this.loadHacks())) return;
         
         // Load system colors for card accents (non-blocking)
         try {
@@ -83,6 +85,7 @@ class ROMLibraryApp {
         
         // Setup event listeners after search is ready
         this.setupEventListeners();
+        this.libraryReady = true;
         
         // Restore state immediately for test compatibility
         this.restoreState();
@@ -329,7 +332,7 @@ class ROMLibraryApp {
         if (!PageDetector.needsManifest()) {
             this.hacks = [];
             this.filteredHacks = [];
-            return;
+            return true;
         }
 
         try {
@@ -351,13 +354,14 @@ class ROMLibraryApp {
                 data: this.hacks,
                 timestamp: Date.now()
             });
-            
+            return true;
         } catch (error) {
             console.error('Failed to load hacks:', error);
             this.showError('Unable to load ROM library. Please check your connection and try again.');
-            // Set empty arrays as fallback
+            // Stop initialization so deferred rendering cannot erase the Retry state.
             this.hacks = [];
             this.filteredHacks = [];
+            return false;
         }
     }
     
@@ -710,6 +714,8 @@ class ROMLibraryApp {
     }
     
     clearAllFilters() {
+        // The global floating control can call this even before initialization.
+        if (!this.libraryReady) return;
         this.uiManager.clearAllFilterCheckboxes();
         this.uiManager.clearSearchInput();
         this.appliedQuery = '';

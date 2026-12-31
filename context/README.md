@@ -55,3 +55,9 @@ Run [worker recovery](../tests/integration/patcher-worker-recovery.spec.js) usin
 The Close/open timers must check both the latest selection generation and the actual connected panel identity. A search rerender can replace the old node before the close animation finishes. Never reattach a removed node, unblock an obsolete panel, or hide a newer selection. The worker recovery test verifies a single visible, opaque, non-inert selected panel after both old/current timer boundaries, and actual touch/click and exact synthetic download results.
 
 Native Safari, Firefox, physical touch/file chooser and production remain separate checks.
+
+### Library manifest recovery
+
+A successfully loaded empty JSON array is a valid catalogue with no results. An HTTP failure, malformed JSON, or a non-array response is a load failure; keep trying the normal manifest paths and retry schedule rather than caching an apparent empty catalogue. ROMLibraryApp.loadHacks() reports success to initialization; on terminal failure, the existing error and Retry retain ownership of the grid. Do not schedule the usual curated/filter/grid rendering or bind the normal data controls against a failed load. The global floating filter double-click may bypass those listeners, so clear filters only when initialization is complete. The Retry button performs a normal reload.
+
+Run [library recovery](../tests/integration/library-recovery.spec.js) in desktop and compact Chrome with only synthetic catalogue entries. Hold the error through the deferred-render window, recover on Retry, reject a non-array 200 response, check the genuine empty-array control, and verify global clear during initialization and after a successful load.
