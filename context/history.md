@@ -1,5 +1,19 @@
 # Handover archive
 
+Archived Done item: - [x] [UROMM-05] Verify compact details, navigation, rapid Close/filter transitions, upload readiness and Submit persistence. Independent exact runtime review passed.
+
+### 2026-12-30 — [UROMM-05] Verify rapid detail transitions
+
+**Changed:** Cancel the previous floating-control timer when panel state changes. Retain the original transition target precedence. Add deterministic close/reopen and reverse-race coverage.
+
+**Verified:** Prior candidate failed: Close had the visible class but was hidden. Fixed candidate passed both directions; 67 unit, 72 broad Chromium, 3 root, 12 review, 74 discovery and 26 Pixel 5 checks. Independent Kiro source review passed; test-only timer stabilization rerun. Counts overlap.
+
+**Not verified / known gaps:** Pinned Firefox/WebKit, real Safari/mobile touch, native file chooser and public deployment. Earlier focused Firefox/WKWebView evidence applies to the previous candidate.
+
+**Next agent should:** Finish physical mobile Safari acceptance before any public release. Keep master unchanged.
+
+**Working-tree state:** Isolated source-only candidate targeting dev; no live release.
+
 Archived Done item: - [x] [UROMM-04] Verify browser history and repair compact filters, focus, curated art and card activation.
 
 ### 2026-12-30 — [UROMM-05] Compact details and browser regressions

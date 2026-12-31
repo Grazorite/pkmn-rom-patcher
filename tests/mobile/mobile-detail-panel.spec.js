@@ -10,16 +10,38 @@ test.describe('Mobile Detail Panel', () => {
         await gotoLibrary(page);
     });
 
+    // A locator action can scroll again after trial mode passes. Record the
+    // real card activation, before the app's delegated click opens the panel.
+    async function armActivationScroll(page) {
+        await page.evaluate(() => {
+            window.__detailActivationScroll = null;
+            document.addEventListener('click', event => {
+                if (event.isTrusted && event.target.closest?.('#hackGrid .hack-card-title')) {
+                    window.__detailActivationScroll = window.scrollY;
+                }
+            }, { capture: true, once: true });
+        });
+    }
+
+    async function activationScroll(page) {
+        const position = await page.evaluate(() => window.__detailActivationScroll);
+        expect(typeof position).toBe('number');
+        expect(position).toBeGreaterThan(200);
+        return position;
+    }
+
     async function openCard(page) {
         // Use a grid card below the fold so losing the document position is observable.
         const title = page.locator('#hackGrid .hack-card-title').first();
         await title.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
         await title.click({ trial: true });
         await expect(title).toBeInViewport();
-        const start = await page.evaluate(() => scrollY);
-        expect(start).toBeGreaterThan(200);
+        expect(await page.evaluate(() => scrollY)).toBeGreaterThan(200);
+        await armActivationScroll(page);
         await title.click();
+        const start = await activationScroll(page);
         await expectFullScreenPanel(page);
+        expect(await page.evaluate(() => scrollY)).toBe(start);
         return start;
     }
 
@@ -48,6 +70,42 @@ test.describe('Mobile Detail Panel', () => {
         expect(await page.evaluate(() => scrollY)).toBe(start);
         await page.mouse.wheel(0, 300);
         await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(start);
+    });
+
+    test('locks at actual card activation after the user changes scroll position', async ({ page, isMobile }) => {
+        const title = page.locator('#hackGrid .hack-card-title').first();
+        await title.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await title.click({ trial: true });
+        await expect(title).toBeInViewport();
+        const earlier = await page.evaluate(() => scrollY);
+        expect(earlier).toBeGreaterThan(200);
+
+        // Intentionally scroll after the earlier actionability check, as a user
+        // might before selecting a card. The old pre-click sample is obsolete.
+        const delta = await title.evaluate(el => {
+            const rect = el.getBoundingClientRect();
+            return rect.top + rect.height / 2 > innerHeight / 2 ? 100 : -100;
+        });
+        await page.evaluate(delta => window.scrollBy({ top: delta, behavior: 'instant' }), delta);
+        await expect.poll(() => page.evaluate(() => scrollY)).not.toBe(earlier);
+        await expect(title).toBeInViewport({ ratio: 1 });
+        const position = await page.evaluate(() => scrollY);
+        await armActivationScroll(page);
+        const box = await title.boundingBox();
+        const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        expect(await title.evaluate((el, {x, y}) => el.contains(document.elementFromPoint(x, y)), point)).toBe(true);
+        // Direct input has no locator auto-scroll. Use touch on the mobile project.
+        if (isMobile) await page.touchscreen.tap(point.x, point.y);
+        else await page.mouse.click(point.x, point.y);
+
+        const start = await activationScroll(page);
+        expect(start).toBe(position);
+        expect(start).not.toBe(earlier);
+        await expectFullScreenPanel(page);
+        expect(await page.evaluate(() => scrollY)).toBe(start);
+        await page.locator('#floatingCloseBtn').click();
+        await expect(page.locator('#detailPanel')).not.toBeInViewport();
+        expect(await page.evaluate(() => scrollY)).toBe(start);
     });
 
     test('should have proper metadata layout on mobile', async ({ page }) => {
