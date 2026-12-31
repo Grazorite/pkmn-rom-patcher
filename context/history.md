@@ -1,5 +1,15 @@
 # Handover archive
 
+Archived Done item: - [x] UROMM-03 — Cover library Back, Forward and refresh on desktop and mobile.
+
+### 2026-12-29 — [UROMM-04] PR 17 review corrections
+
+- **Changed:** `mobile-filter-sheet.js` locks document scrolling and restores focus. `library-app.js` registers curated artwork and handles cards and badges once. Added `discovery-review.spec.js`.
+- **Verified:** 67 units, 74 discovery, 12 focused, 32 repeat and six smoke checks passed. Firefox and WKWebView passed four compact sizes and desktop history. Broader synthetic checks passed 47 of 59.
+- **Not verified / known gaps:** Twelve inherited mobile failures. Chrome needed two separate reruns after teardown stalled. Pinned Firefox/WebKit, physical devices and production untested.
+- **Next agent should:** Independently review the full draft against dev. Keep it unmerged.
+- **Working-tree state:** Isolated branch `codex/uromm-discovery-regression` follows reviewed head `a240823cc28c507b2f281e168f1e5ad61825dc71`. Local dev unchanged.
+
 Archived Done item: - [x] UROMM-02 — Fix Firefox restoring stale search and sort controls on library refresh.
 
 ### 2026-12-29 — [UROMM-04] Compact filters and browser history
