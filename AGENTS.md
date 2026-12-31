@@ -6,7 +6,7 @@
 
 ## Active Project Status
 
-2026-12-31 — PR 24 merged into dev at 0445703. UROMM-12 verifies keyboard parity in the main catalogue and artwork grid. Source integration targets dev only; master and public site remain unchanged.
+2026-12-31 — PR 25 merged into dev at d325e9d. UROMM-13 verifies library detail-panel keyboard focus lifecycle. Source integration targets dev only; master and public site remain unchanged.
 
 ## Live Kanban Board
 
@@ -16,6 +16,8 @@
 
 ### Done
 
+- [x] [UROMM-13] Keep closed detail controls out of focus and restore keyboard focus without changing pointer scroll.
+
 - [x] [UROMM-12] Restore main catalogue and artwork-grid keyboard parity, visible focus and single activation.
 
 - [x] [UROMM-11] Keep native link actions and restored history usable without a stale page-loading overlay.
@@ -24,13 +26,24 @@
 
 - [x] [UROMM-09] Preserve valid catalogue snapshots and report actual offline failure; leave canonical non-GET requests uncached.
 
-- [x] [UROMM-08] Preserve Retry after failed or invalid catalogue loads and guard global clear during initialization.
-
 ## Handover Protocol
 
 Follow the current request and read the newest log first. Preserve existing edits. Record scope and ownership before work. Verify before completion and archive entries beyond five completed tasks and five handovers.
 
 ## Reverse-Chronological Handover Log
+
+### 2026-12-31 — [UROMM-13] Detail keyboard focus lifecycle
+
+**Changed:** Closed detail content inert, keyboard opener focus and restoration, compact named modal with existing floating Close ownership, Escape, desktop Tab-out collapse with focus retained, pointer-close scroll parity.
+
+**Verified:** Real offscreen focus and obscured Tab-out reds; 31 focused Chrome/Pixel5 passes, five platform skips, real BFCache, reduced motion, and pointer activation scroll parity. 67 units, 214 broad browser passes (23 intended skips), two visual and one fail-open guard passed. Independent Kiro reviews accepted.
+
+**Not verified / known gaps:** Native Safari/Firefox, VoiceOver/iOS touch focus and live site. Existing collapsed-strip CSS and tab semantics remain distinct.
+
+**Next agent should:** Keep desktop modeless and compact modal; preserve actual pointer scroll and owner-specific inert restoration.
+
+**Working-tree state:** Source-only dev candidate.
+
 
 ### 2026-12-31 — [UROMM-12] Catalogue card keyboard parity
 
@@ -79,17 +92,5 @@ Follow the current request and read the newest log first. Preserve existing edit
 **Not verified / known gaps:** First uncontrolled visit lacks a snapshot; native browsers, physical devices, live site and unrelated scroll drift remain separate.
 
 **Next agent should:** Investigate compact scroll separately.
-
-**Working-tree state:** Source-only dev candidate.
-
-### 2026-12-31 — [UROMM-08] Library manifest and Retry recovery
-
-**Changed:** ManifestLoader rejects non-array JSON and keeps retries. Library initialization stops on failure; global filter clear ignores calls until ready.
-
-**Verified:** Original HTTP503 and invalid-array cases failed. A separate floating-double-click red was fixed. Final 67 unit, 104 broad Chromium/Pixel5 cases with 11 intended skips, and eight expanded focused checks passed. Independent Kiro reviews passed.
-
-**Not verified / known gaps:** Real service worker failures, native Safari/Firefox, physical devices and CDN startup starvation. Earlier test infrastructure lacked root config; corrected full run passed.
-
-**Next agent should:** Keep master unchanged; verify on physical mobile before release.
 
 **Working-tree state:** Source-only dev candidate.

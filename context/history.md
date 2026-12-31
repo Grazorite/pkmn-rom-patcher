@@ -1,5 +1,19 @@
 # Handover archive
 
+Archived Done item: - [x] [UROMM-08] Preserve Retry after failed or invalid catalogue loads and guard global clear during initialization.
+
+### 2026-12-31 — [UROMM-08] Library manifest and Retry recovery
+
+**Changed:** ManifestLoader rejects non-array JSON and keeps retries. Library initialization stops on failure; global filter clear ignores calls until ready.
+
+**Verified:** Original HTTP503 and invalid-array cases failed. A separate floating-double-click red was fixed. Final 67 unit, 104 broad Chromium/Pixel5 cases with 11 intended skips, and eight expanded focused checks passed. Independent Kiro reviews passed.
+
+**Not verified / known gaps:** Real service worker failures, native Safari/Firefox, physical devices and CDN startup starvation. Earlier test infrastructure lacked root config; corrected full run passed.
+
+**Next agent should:** Keep master unchanged; verify on physical mobile before release.
+
+**Working-tree state:** Source-only dev candidate.
+
 Archived Done item: - [x] [UROMM-07] Keep compact patch controls in the viewport and prevent old timers from hiding or duplicating a newer detail panel. Actual synthetic touch and keyboard checks passed.
 
 ### 2026-12-31 — [UROMM-07] Compact patch details and rapid switching

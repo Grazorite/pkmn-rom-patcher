@@ -601,7 +601,11 @@
 .mobile-filter-close:focus-visible,
 .tag-chip:focus-visible,
 .curated-section [role="button"]:focus-visible,
-.hack-grid [role="button"]:focus-visible {
+.hack-grid [role="button"]:focus-visible,
+#detailTitle:focus-visible,
+.detail-panel button:focus-visible,
+.detail-panel a[href]:focus-visible,
+#floatingCloseBtn:focus-visible {
     outline: 2px solid var(--text-primary);
     outline-offset: 2px;
 }

@@ -257,7 +257,7 @@
     
     <!-- Detail Panel -->
     <div id="detailOverlay" class="detail-overlay"></div>
-    <div id="detailPanel" class="detail-panel">
+    <div id="detailPanel" class="detail-panel" role="dialog" aria-labelledby="detailTitle" aria-owns="floatingCloseBtn">
         <div class="collapsed-content">
             <div class="collapsed-header">
                 <img id="collapsedImage" class="collapsed-image" alt="">
@@ -272,7 +272,7 @@
             <div class="detail-header">
                 <div id="detailBanner" class="detail-banner"></div>
                 <div class="detail-title">
-                    <h2 id="detailTitle"></h2>
+                    <h2 id="detailTitle" tabindex="-1"></h2>
                     <div class="detail-meta">
                         <span id="detailAuthor"></span>
                         <span id="detailPlaytime"></span>
@@ -354,7 +354,7 @@
         <button class="floating-btn filter-btn" id="floatingFilterBtn" title="Toggle Filters">
             <i data-lucide="filter" width="20" height="20"></i>
         </button>
-        <button class="floating-btn close-btn" id="floatingCloseBtn" title="Close Detail Panel" style="display: none;">
+        <button class="floating-btn close-btn" id="floatingCloseBtn" title="Close Detail Panel" aria-label="Close Detail Panel" aria-controls="detailPanel" style="display: none;">
             <i data-lucide="x" width="20" height="20"></i>
         </button>
         <button class="floating-btn back-to-top shimmer-on-hover" id="backToTop" title="Back to Top">
