@@ -6,7 +6,7 @@
 
 ## Active Project Status
 
-2026-12-31 — PR 20 merged into dev at d50e1f6. UROMM-08 verifies end-to-end library load failure and Retry recovery. Source integration targets dev only; master and the public site remain unchanged.
+2026-12-31 — PR 21 merged into dev at 8e2cc94. UROMM-09 verifies canonical manifest recovery under a controlling service worker. Source integration targets dev only; master and the public site remain unchanged.
 
 ## Live Kanban Board
 
@@ -16,6 +16,8 @@
 
 ### Done
 
+- [x] [UROMM-09] Preserve valid catalogue snapshots and report actual offline failure; leave canonical non-GET requests uncached.
+
 - [x] [UROMM-08] Preserve Retry after failed or invalid catalogue loads and guard global clear during initialization.
 
 - [x] [UROMM-07] Keep compact patch controls in the viewport and prevent old timers from hiding or duplicating a newer detail panel. Actual synthetic touch and keyboard checks passed.
@@ -24,13 +26,23 @@
 
 - [x] [UROMM-05] Verify compact details, navigation, rapid Close/filter transitions, upload readiness and Submit persistence. Independent exact runtime review passed.
 
-- [x] [UROMM-04] Verify browser history and repair compact filters, focus, curated art and card activation.
-
 ## Handover Protocol
 
 Follow the current request and read the newest log first. Preserve existing edits. Record scope and ownership before work. Verify before completion and archive entries beyond five completed tasks and five handovers.
 
 ## Reverse-Chronological Handover Log
+
+### 2026-12-31 — [UROMM-09] Manifest service-worker recovery
+
+**Changed:** Canonical GET caches only valid JSON arrays and serves validated snapshots after network rejection, or 503 if none. HTTP errors remain visible; canonical non-GET bypasses caching.
+
+**Verified:** Seven of eight baseline cases failed; final 20 controlled browser checks and 67 unit tests passed. Final broad Chromium/Pixel5: 123 passed, 11 skips, one inherited compact scroll failure. Prior dev independently failed two of five scroll repeats; final six focused scroll repeats passed. Kiro reviews passed.
+
+**Not verified / known gaps:** First uncontrolled visit lacks a snapshot; native browsers, physical devices, live site and unrelated scroll drift remain separate.
+
+**Next agent should:** Investigate compact scroll separately.
+
+**Working-tree state:** Source-only dev candidate.
 
 ### 2026-12-31 — [UROMM-08] Library manifest and Retry recovery
 
@@ -79,11 +91,3 @@ Follow the current request and read the newest log first. Preserve existing edit
 **Next agent should:** Finish physical mobile Safari acceptance before any public release. Keep master unchanged.
 
 **Working-tree state:** Isolated source-only candidate targeting dev; no live release.
-
-### 2026-12-30 — [UROMM-05] Compact details and browser regressions
-
-- **Changed:** Fixed scrolling and tab access in `adaptive-detail-panel.css`, viewport anchoring in `page-transitions.js` and early autosave in `submit-form.js`. Corrected stale controls and upload timing in browser tests.
-- **Verified:** 67 unit, 71 broad and three root checks passed. Pixel 5 emulation passed 25. Firefox and WKWebView passed focused synthetic checks. See [browser notes](context/README.md#browser-regressions).
-- **Not verified / known gaps:** Pinned Firefox/WebKit, physical phones, native file choosers and production.
-- **Next agent should:** Independently review against dev before integration.
-- **Working-tree state:** Local `codex/uromm-05-mobile-regressions` based on 8cac6f3. No push.

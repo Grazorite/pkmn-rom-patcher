@@ -1,6 +1,7 @@
 // Service Worker for performance optimization
 const CACHE_NAME = 'uromm-cache-v1';
 const MANIFEST_CACHE = 'manifest-cache-v1';
+const MANIFEST_URL = new URL('manifest.json', self.registration.scope);
 
 // Cache critical resources with instant priority
 const INSTANT_CACHE = [
@@ -46,18 +47,12 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
     const url = new URL(event.request.url);
     
-    // Manifest.json - Network first with cache fallback
-    if (url.pathname.includes('manifest.json')) {
-        event.respondWith(
-            fetch(event.request).catch(() => 
-                caches.match(event.request).then(cached => 
-                    cached || new Response('[]', { 
-                        status: 200, 
-                        headers: { 'Content-Type': 'application/json' } 
-                    })
-                )
-            )
-        );
+    // Only the catalogue for this worker's scope, not lookalike paths.
+    if (url.origin === MANIFEST_URL.origin && url.pathname === MANIFEST_URL.pathname) {
+        if (event.request.method === 'GET') {
+            event.respondWith(networkFirstManifest(event.request));
+        }
+        // Leave non-GET requests to the network, not the generic cache handler.
         return;
     }
     
@@ -82,6 +77,34 @@ self.addEventListener('fetch', event => {
     // Other requests - Network first
     event.respondWith(networkFirst(event.request));
 });
+
+// Distinguish a known empty catalogue from an unavailable catalogue.
+// Cache errors are optional: never replace a successful network response.
+async function networkFirstManifest(request) {
+    let response;
+    try {
+        response = await fetch(request);
+    } catch {
+        try {
+            const cache = await caches.open(MANIFEST_CACHE);
+            const cached = await cache.match(request);
+            if (cached && cached.ok && Array.isArray(await cached.clone().json())) return cached;
+        } catch {
+            // Storage may be unavailable, or an old cached payload invalid.
+        }
+        return new Response('Catalogue unavailable', { status: 503 });
+    }
+
+    try {
+        if (response.status === 200 && Array.isArray(await response.clone().json())) {
+            const cache = await caches.open(MANIFEST_CACHE);
+            await cache.put(request, response.clone());
+        }
+    } catch {
+        // Preserve the original response for ManifestLoader to validate/retry.
+    }
+    return response;
+}
 
 // Cache first strategy
 async function cacheFirst(request) {
