@@ -320,6 +320,7 @@ input:checked + .toggle-slider:before {
 }
 
 .selected-patch.hide {
+    pointer-events: none;
     opacity: 0;
     transform: translateY(-20px) scale(0.95);
     max-height: 0;

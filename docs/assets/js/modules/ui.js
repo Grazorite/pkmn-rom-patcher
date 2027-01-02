@@ -4,6 +4,7 @@ import { imageCache } from './image-cache.js';
 import { imagePopup } from './image-popup.js';
 import { renderBadge, initBadgeRenderer } from '../utils/badge-renderer.js';
 import { imageLoader } from '../utils/image-loader.js';
+import { Utils } from './utils.js';
 
 export class UIManager {
     constructor() {
@@ -13,20 +14,68 @@ export class UIManager {
         initBadgeRenderer();
     }
 
-    renderFilterOptions(filterType, options) {
-        const container = document.getElementById(`${filterType}Filters`);
-        if (!container) return;
-        
-        const sortedOptions = Array.from(options.entries()).sort((a, b) => b[1] - a[1]);
-        
-        container.innerHTML = sortedOptions.map(([value, count]) => `
-            <div class="filter-option">
-                <input type="checkbox" class="custom-checkbox" id="${filterType}-${value}" value="${value}">
-                <label for="${filterType}-${value}">${value}</label>
-                <span class="filter-count">(${count})</span>
-            </div>
-        `).join('');
+    setFilterGroupExpanded(group, expanded) {
+        const header = group.querySelector('h4');
+        const options = group.querySelector('.filter-options');
+        header.setAttribute('role', 'button');
+        header.tabIndex = 0;
+        header.setAttribute('aria-controls', options.id);
+        header.setAttribute('aria-expanded', String(expanded));
+        group.classList.toggle('collapsed', !expanded);
+        options.inert = !expanded;
+        options.setAttribute('aria-hidden', String(!expanded));
     }
+
+    renderFilterOptions(filterType, options, activeFilters = null) {
+            const container = document.getElementById(`${filterType}Filters`);
+            if (!container) return;
+
+            const focusedId = container.contains(document.activeElement) ? document.activeElement.id : null;
+            const sortedOptions = Array.from(options.entries()).sort((a, b) => b[1] - a[1]);
+
+            container.innerHTML = sortedOptions.map(([value, count]) => `
+                <div class="filter-option">
+                    <input type="checkbox" class="custom-checkbox" id="${filterType}-${value}" value="${value}">
+                    <label for="${filterType}-${value}">${value}</label>
+                    <span class="filter-count">(${count})</span>
+                </div>
+            `).join('');
+
+            // Update filter group header badge and auto-expand state
+            const filterGroup = container.closest('.filter-group');
+            if (!filterGroup) return;
+
+            const header = filterGroup.querySelector('h4');
+            if (!header) return;
+
+            // Determine active count for this group
+            const activeCount = activeFilters ? (activeFilters.get(filterType) || 0) : 0;
+
+            // Remove existing badge if present
+            const existingBadge = header.querySelector('.filter-active-badge');
+            if (existingBadge) existingBadge.remove();
+
+            // Add active count badge to header when filters are active
+            if (activeCount > 0) {
+                const badge = document.createElement('span');
+                badge.className = 'filter-active-badge';
+                badge.textContent = activeCount;
+                // Insert before the collapse icon
+                const collapseIcon = header.querySelector('.collapse-icon');
+                if (collapseIcon) {
+                    header.insertBefore(badge, collapseIcon);
+                } else {
+                    header.appendChild(badge);
+                }
+            }
+
+            // Auto-expand groups with active filters, collapse others
+            this.setFilterGroupExpanded(filterGroup, activeCount > 0);
+            if (focusedId) {
+                const replacement = activeCount > 0 && document.getElementById(focusedId);
+                (replacement || header).focus({ preventScroll: true });
+            }
+        }
 
     createGridCard(hack) {
         const imageUrl = hack.meta?.images?.boxArt || hack.meta?.images?.banner;
@@ -50,94 +99,125 @@ export class UIManager {
         `;
     }
     
-    createHackCard(hack) {
-        // Use boxArt for cards, fallback to banner, then placeholder
-        const imageUrl = hack.meta?.images?.boxArt || hack.meta?.images?.banner;
-        const cachedImage = imageUrl ? imageCache.getCachedImage(imageUrl) : null;
-        const imageHtml = imageUrl ? 
-            `<div class="image-container">
-                <div class="image-placeholder"><i data-lucide="image" width="24" height="24"></i></div>
-                <img ${cachedImage ? `src="${imageUrl}"` : `data-src="${imageUrl}"`} alt="${hack.title}" class="${cachedImage ? 'loaded' : 'lazy-load'}" loading="lazy" onerror="this.parentElement.classList.add('has-broken-image')">
-                <div class="image-fallback"><i data-lucide="image-off" width="24" height="24"></i></div>
-            </div>` : 
-            `<div class="image-fallback"><i data-lucide="image-off" width="24" height="24"></i></div>`;
-            
-        const statusClass = hack.meta?.status ? `status-${hack.meta.status.toLowerCase().replace(' ', '-')}` : 'status-completed';
-        
-        return `
-            <div class="hack-card" data-hack-id="${hack.id}">
-                <div class="hack-card-image">
-                    ${imageHtml}
-                </div>
-                <div class="hack-card-content">
-                    <div class="hack-card-title">${hack.title}</div>
-                    <div class="hack-card-author">by ${hack.meta?.author || 'Unknown'}</div>
-                    <div class="hack-card-badges">
-                        ${renderBadge('rom', hack.meta?.baseRom)}
-                        ${renderBadge('system', hack.meta?.system)}
-                        ${renderBadge('difficulty', hack.meta?.difficulty)}
-                    </div>
-                    <div class="status-indicator">
-                        <div class="status-dot ${statusClass}"></div>
-                        <span>${hack.meta?.status || 'Completed'}</span>
-                    </div>
-                </div>
-            </div>
-        `;
-    }
+    createHackCard(hack, systemColors) {
+            // System color inline style
+            const systemColor = systemColors?.[hack.meta?.system]?.colors?.primary;
+            const systemColorStyle = systemColor ? ` style="--card-system-color: ${systemColor}"` : '';
 
-    async renderHacks(hacks, viewMode = 'card', append = false) {
-        const grid = document.getElementById('hackGrid');
-        if (!grid) return;
-        
-        grid.classList.toggle('grid-view', viewMode === 'grid');
-
-        const startIndex = append ? this.currentPage * this.itemsPerPage : 0;
-        const endIndex = startIndex + this.itemsPerPage;
-        const hacksToShow = hacks.slice(startIndex, endIndex);
-        
-        if (hacksToShow.length === 0 && !append) {
-            grid.innerHTML = '<div class="no-results"><i data-lucide="search-x" width="48" height="48"></i><p>No ROM hacks found matching your criteria</p></div>';
-            this.updateLoadMoreButton(false);
-            this.updateResultsCount(0);
-            this.initializeIcons();
-            return;
-        }
-
-        // Batch DOM updates for better performance
-        await this.performanceManager.batchDOMUpdates([
-            () => {
-                const cardsHtml = hacksToShow.map(hack => 
-                    viewMode === 'grid' ? this.createGridCard(hack) : this.createHackCard(hack)
-                ).join('');
-                
-                if (append) {
-                    grid.insertAdjacentHTML('beforeend', cardsHtml);
-                } else {
-                    grid.innerHTML = cardsHtml;
-                }
+            // Use boxArt for cards, fallback to banner, then styled placeholder
+            const imageUrl = hack.meta?.images?.boxArt || hack.meta?.images?.banner;
+            const cachedImage = imageUrl ? imageCache.getCachedImage(imageUrl) : null;
+            let imageHtml;
+            if (imageUrl) {
+                imageHtml = `<div class="image-container">
+                    <div class="image-placeholder"><i data-lucide="image" width="24" height="24"></i></div>
+                    <img ${cachedImage ? `src="${imageUrl}"` : `data-src="${imageUrl}"`} alt="${hack.title}" class="${cachedImage ? 'loaded' : 'lazy-load'}" loading="lazy" onerror="this.parentElement.classList.add('has-broken-image')">
+                    <div class="image-fallback"><i data-lucide="image-off" width="24" height="24"></i></div>
+                </div>`;
+            } else {
+                imageHtml = `<div class="image-placeholder-styled"><span class="placeholder-title">${hack.title}</span></div>`;
             }
-        ]);
 
-        // Setup optimized lazy loading
-        const imageUrls = hacksToShow
-            .map(hack => hack.meta?.images?.boxArt || hack.meta?.images?.banner)
-            .filter(Boolean);
-        
-        if (imageUrls.length > 0) {
-            requestIdleCallback(() => {
-                imageCache.preloadImages(imageUrls.slice(0, 5)); // Preload first 5 only
-            });
+            // Extract summary text from changelog
+            const summary = Utils.extractSummary(hack.changelog);
+            const summaryHtml = summary
+                ? `<div class="hack-card-summary">${summary}</div>`
+                : '<div class="hack-card-summary"></div>';
+
+            const statusClass = hack.meta?.status ? `status-${hack.meta.status.toLowerCase().replace(' ', '-')}` : 'status-completed';
+
+            return `
+                <div class="hack-card" data-hack-id="${hack.id}"${systemColorStyle}>
+                    <div class="hack-card-image">
+                        ${imageHtml}
+                    </div>
+                    <div class="hack-card-content">
+                        <div class="hack-card-title">${hack.title}</div>
+                        <div class="hack-card-author">by ${hack.meta?.author || 'Unknown'}</div>
+                        ${summaryHtml}
+                        <div class="hack-card-badges">
+                            ${renderBadge('rom', hack.meta?.baseRom)}
+                            ${renderBadge('system', hack.meta?.system)}
+                            ${renderBadge('difficulty', hack.meta?.difficulty)}
+                            ${renderBadge('version', hack.meta?.version)}
+                        </div>
+                        <div class="status-indicator">
+                            <div class="status-dot ${statusClass}"></div>
+                            <span>${hack.meta?.status || 'Completed'}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
         }
-        
-        // Use optimized image loader
-        grid.querySelectorAll('img[data-src]').forEach(img => {
-            imageLoader.observe(img);
-        });
 
-        this.updateResultsCount(hacks.length);
-        this.updateLoadMoreButton(endIndex < hacks.length);
+    // The same interactive controls are available in curated and main results.
+    // Keep the full card container non-interactive when it has filter buttons.
+    prepareCardAccessibility(container, artworkOnly = false) {
+        const selector = artworkOnly
+            ? '.hack-card'
+            : '.hack-card-title, .badge-rom, .badge-system, .badge-difficulty';
+        container.querySelectorAll(selector).forEach(el => {
+            el.setAttribute('role', 'button');
+            el.tabIndex = 0;
+            const title = artworkOnly && el.getAttribute('title');
+            if (title) el.setAttribute('aria-label', title);
+            else if (el.matches('.badge')) el.setAttribute('aria-label', 'Filter by ' + el.textContent.trim());
+        });
     }
+
+    async renderHacks(hacks, viewMode = 'card', append = false, systemColors = null) {
+            const grid = document.getElementById('hackGrid');
+            if (!grid) return;
+
+            grid.classList.toggle('grid-view', viewMode === 'grid');
+
+            const startIndex = append ? this.currentPage * this.itemsPerPage : 0;
+            const endIndex = startIndex + this.itemsPerPage;
+            const hacksToShow = hacks.slice(startIndex, endIndex);
+
+            if (hacksToShow.length === 0 && !append) {
+                grid.innerHTML = '<div class="no-results"><i data-lucide="search-x" width="48" height="48"></i><p>No ROM hacks found matching your criteria</p></div>';
+                this.updateLoadMoreButton(false);
+                this.updateResultsCount(0);
+                this.initializeIcons();
+                return;
+            }
+
+            // Batch DOM updates for better performance
+            await this.performanceManager.batchDOMUpdates([
+                () => {
+                    const cardsHtml = hacksToShow.map(hack =>
+                        viewMode === 'grid' ? this.createGridCard(hack) : this.createHackCard(hack, systemColors)
+                    ).join('');
+
+                    if (append) {
+                        grid.insertAdjacentHTML('beforeend', cardsHtml);
+                    } else {
+                        grid.innerHTML = cardsHtml;
+                    }
+                    this.prepareCardAccessibility(grid, viewMode === 'grid');
+                }
+            ]);
+
+            // Setup optimized lazy loading
+            const imageUrls = hacksToShow
+                .map(hack => hack.meta?.images?.boxArt || hack.meta?.images?.banner)
+                .filter(Boolean);
+
+            if (imageUrls.length > 0) {
+                Utils.runWhenIdle(() => {
+                    imageCache.preloadImages(imageUrls.slice(0, 5)); // Preload first 5 only
+                });
+            }
+
+            // Use optimized image loader
+            grid.querySelectorAll('img[data-src]').forEach(img => {
+                imageLoader.observe(img);
+            });
+
+            this.updateResultsCount(hacks.length);
+            this.updateLoadMoreButton(endIndex < hacks.length);
+        }
 
     initializeIcons() {
         if (typeof window.initIcons === 'function') {

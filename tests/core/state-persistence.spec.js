@@ -17,6 +17,24 @@ test.describe('State Persistence', () => {
       await expect(page.locator('#author')).toHaveValue('Test Author');
     });
     
+    test('keeps edits made before the first frame after base options load', async ({ page }) => {
+      // Hold animation frames while the form loads its options and accepts input.
+      await page.clock.install({ time: new Date('2025-01-01T00:00:00Z') });
+      await page.clock.pauseAt(new Date('2025-01-01T00:00:01Z'));
+      await page.goto('/submit/');
+      await page.selectOption('#baseRom', { index: 1 });
+      const selected = await page.inputValue('#baseRom');
+      expect(selected).not.toBe('');
+      await page.fill('#title', 'Paper Fixture');
+      await page.fill('#author', 'Fixture Author');
+      await page.goto('/library/');
+      await page.clock.resume();
+      await page.goto('/submit/');
+      await expect(page.locator('#title')).toHaveValue('Paper Fixture');
+      await expect(page.locator('#author')).toHaveValue('Fixture Author');
+      await expect(page.locator('#baseRom')).toHaveValue(selected);
+    });
+
     test('clears state on new tab', async ({ context }) => {
       const page1 = await context.newPage();
       await page1.goto('/submit/');

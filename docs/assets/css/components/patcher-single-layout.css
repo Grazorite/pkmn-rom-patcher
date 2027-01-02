@@ -43,7 +43,7 @@
 /* Responsive adjustments */
 @media (max-width: 900px) {
     .patcher-layout-single {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         grid-template-areas: 
             "interface"
             "main";
@@ -76,5 +76,19 @@
     .patch-interface {
         margin-top: var(--spacing-md);
         padding: var(--spacing-md);
+    }
+}
+/* Keep the selected patch controls and long file/checksum values inside the compact viewport. */
+@media (max-width: 900px) {
+    #rom-patcher-container .rom-patcher-container-input,
+    #rom-patcher-container .text-truncate {
+        min-width: 0;
+    }
+    #rom-patcher-container .rom-patcher-row .rom-patcher-container-input {
+        flex: 1 1 0;
+    }
+    .selected-patch .close-btn {
+        width: 44px;
+        height: 44px;
     }
 }

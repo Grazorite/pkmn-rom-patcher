@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests',
+  testIgnore: '**/unit/**', // Vitest owns tests/unit.
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -46,7 +47,7 @@ export default defineConfig({
       use: { 
         ...devices['Pixel 5']
       },
-      testMatch: '**/mobile/**/*.spec.js',
+      testMatch: ['**/mobile/**/*.spec.js', '**/integration/patcher-worker-recovery.spec.js', '**/integration/library-recovery.spec.js', '**/integration/manifest-service-worker.spec.js', '**/integration/navigation-transition.spec.js', '**/integration/library-card-keyboard.spec.js', '**/integration/library-detail-keyboard.spec.js'],
     },
     {
       name: 'mobile-safari',

@@ -1,5 +1,21 @@
 import { test, expect } from '../fixtures/base.js';
-const path = require('path');
+import { SYNTHETIC_HACKS } from '../fixtures/discovery-redesign-data.js';
+import { isolateDiscoveryPage } from '../fixtures/discovery-redesign-page.js';
+
+async function uploadFixture(page) {
+    await page.fill('#patchSearch', 'Emerald');
+    await page.locator('.patch-result').first().click();
+    await expect(page.locator('#rom-patcher-container')).toBeVisible();
+
+    // setInputFiles bypasses disabled controls. Initialization clears any early selection.
+    const input = page.locator('#rom-patcher-input-file-rom');
+    await expect(input).toBeEnabled();
+    await input.setInputFiles({
+        name: 'fixture.gba',
+        mimeType: 'application/octet-stream',
+        buffer: Buffer.alloc(4096)
+    });
+}
 
 test.describe('Integration Tests', () => {
     test.describe('Cross-Page Navigation', () => {
@@ -36,8 +52,22 @@ test.describe('Integration Tests', () => {
     });
 
     test.describe('Patcher Integration', () => {
-        test.beforeEach(async ({ patcherPage }) => {
-            // Use patcherPage fixture for better reliability
+        test.use({
+            serviceWorkers: 'block',
+            patcherPage: async ({ page }, use) => {
+                const fixtures = ['Emerald Paper', 'Gold Wire'].map((title, index) => ({
+                    ...SYNTHETIC_HACKS[index], title, type: 'ips', file: '/synthetic/fixture.ips'
+                }));
+                await isolateDiscoveryPage(page, fixtures);
+                // Minimal IPS record writing one byte at offset zero.
+                await page.route('**/synthetic/fixture.ips', route => route.fulfill({
+                    contentType: 'application/octet-stream',
+                    body: Buffer.from('5041544348000000000101454f46', 'hex')
+                }));
+                await page.goto('/patcher/');
+                await page.waitForFunction(() => window.patcherApp?.patches.length === 2);
+                await use(page);
+            }
         });
 
         test('hides patcher widget until patch is selected', async ({ patcherPage }) => {
@@ -72,32 +102,13 @@ test.describe('Integration Tests', () => {
         });
 
         test('calculates CRC after ROM upload', async ({ patcherPage }) => {
-            await patcherPage.fill('#patchSearch', 'Emerald');
-            await patcherPage.waitForTimeout(500);
-            await patcherPage.locator('.patch-result').first().click();
-            await patcherPage.waitForSelector('#rom-patcher-container', { state: 'visible' });
-
-            const testRomPath = path.join(__dirname, '..', 'fixtures', 'test-rom.gba');
-            await patcherPage.locator('#rom-patcher-input-file-rom').setInputFiles(testRomPath);
-            await patcherPage.waitForTimeout(2000);
-
-            const crc32Span = patcherPage.locator('#rom-patcher-span-crc32');
-            const crc32Text = await crc32Span.textContent();
-            expect(crc32Text).not.toBe('Calculating...');
-            expect(crc32Text).not.toBe('');
+            await uploadFixture(patcherPage);
+            await expect(patcherPage.locator('#rom-patcher-span-crc32')).toHaveText(/^c71c0011$/i);
         });
 
         test('enables apply button after ROM is loaded', async ({ patcherPage }) => {
-            await patcherPage.fill('#patchSearch', 'Emerald');
-            await patcherPage.waitForTimeout(500);
-            await patcherPage.locator('.patch-result').first().click();
-
-            const testRomPath = path.join(__dirname, '..', 'fixtures', 'test-rom.gba');
-            await patcherPage.locator('#rom-patcher-input-file-rom').setInputFiles(testRomPath);
-            await patcherPage.waitForTimeout(2000);
-
-            const applyButton = patcherPage.locator('#rom-patcher-button-apply');
-            await expect(applyButton).toBeEnabled();
+            await uploadFixture(patcherPage);
+            await expect(patcherPage.locator('#rom-patcher-button-apply')).toBeEnabled();
         });
 
         test('shows patch description when selected', async ({ patcherPage }) => {

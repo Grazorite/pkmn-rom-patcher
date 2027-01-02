@@ -12,6 +12,7 @@ class ROMPatcherApp {
         this.patches = [];
         this.fuse = null;
         this.selectedPatch = null;
+        this.detailTransitionGeneration = 0;
 
         this.romPatcherInitialized = false;
         this.romPatcherReady = false;
@@ -175,7 +176,7 @@ class ROMPatcherApp {
         
         const closePatchBtn = document.getElementById('closePatchDescription');
         if (closePatchBtn) {
-            closePatchBtn.addEventListener('click', () => this.deselectPatch());
+            closePatchBtn.addEventListener('click', event => this.closePatchDetails(event));
         }
     }
     
@@ -395,6 +396,7 @@ class ROMPatcherApp {
             return;
         }
         
+        this.detailTransitionGeneration += 1;
         this.hideOtherResults(patchId);
         this.positionAndShowDetails(patchId);
         
@@ -428,8 +430,15 @@ class ROMPatcherApp {
         }
     }
     
+    closePatchDetails(event) {
+        // Restore keyboard/assistive focus without opening the touch keyboard after a tap.
+        if (event.detail === 0) document.getElementById('patchSearch')?.focus({ preventScroll: true });
+        this.deselectPatch();
+    }
+
     deselectPatch() {
         this.selectedPatch = null;
+        const generation = ++this.detailTransitionGeneration;
         this.hideSelectedPatchWithAnimation();
         
         // Save state after UI updates complete
@@ -453,7 +462,7 @@ class ROMPatcherApp {
         }
         
         setTimeout(() => {
-            this.showAllResults();
+            if (generation === this.detailTransitionGeneration && !this.selectedPatch) this.showAllResults();
         }, 200);
     }
     
@@ -511,10 +520,15 @@ class ROMPatcherApp {
             selectedElement.parentNode.insertBefore(container, selectedElement.nextSibling);
         }
         
+        const generation = this.detailTransitionGeneration;
         container.style.display = 'block';
+        container.inert = false;
         container.classList.remove('hide');
         setTimeout(() => {
-            container.classList.add('show');
+            if (generation === this.detailTransitionGeneration && this.selectedPatch?.id === selectedId
+                && document.getElementById('selectedPatch') === container) {
+                container.classList.add('show');
+            }
         }, 10);
         
         this.initializeIcons();
@@ -523,9 +537,13 @@ class ROMPatcherApp {
     hideSelectedPatchWithAnimation() {
         const container = document.getElementById('selectedPatch');
         if (container) {
+            const generation = this.detailTransitionGeneration;
+            container.inert = true;
             container.classList.remove('show');
             container.classList.add('hide');
             setTimeout(() => {
+                if (generation !== this.detailTransitionGeneration || this.selectedPatch
+                    || document.getElementById('selectedPatch') !== container) return;
                 container.style.display = 'none';
                 container.classList.remove('hide');
                 // Keep container in DOM but move to stable location
@@ -687,7 +705,7 @@ class ROMPatcherApp {
         container.style.cssText = 'display: none; position: relative;';
         
         container.innerHTML = `
-            <button class="close-btn" id="closePatchDescription" style="position: absolute; top: 0.75rem; right: 0.75rem; z-index: 10;">
+            <button type="button" aria-label="Close patch details" class="close-btn" id="closePatchDescription" style="position: absolute; top: 0.75rem; right: 0.75rem; z-index: 10;">
                 <i data-lucide="x" width="20" height="20"></i>
             </button>
             <div id="selectedPatchBanner" class="detail-banner"></div>
@@ -700,7 +718,7 @@ class ROMPatcherApp {
         // Re-attach close button event listener
         const closeBtn = container.querySelector('#closePatchDescription');
         if (closeBtn) {
-            closeBtn.addEventListener('click', () => this.deselectPatch());
+            closeBtn.addEventListener('click', event => this.closePatchDetails(event));
         }
         
         return container;

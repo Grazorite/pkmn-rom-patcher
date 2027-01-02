@@ -57,6 +57,7 @@
     background: rgba(255, 255, 255, 0.1);
     backdrop-filter: blur(20px);
     border: 1px solid rgba(255, 255, 255, 0.2);
+    border-left: 3px solid var(--card-system-color, var(--accent));
     border-radius: 16px;
     overflow: hidden;
     cursor: pointer;
@@ -82,10 +83,10 @@
 .hack-card:hover {
     transform: translateY(-4px) scale(1.01) translateZ(0) !important;
     background: rgba(255, 255, 255, 0.15) !important;
-    border-color: rgba(240, 147, 251, 0.5) !important;
+    border-color: var(--card-system-color, rgba(240, 147, 251, 0.5)) !important;
     box-shadow: 
         0 12px 30px rgba(0, 0, 0, 0.15),
-        0 0 15px rgba(240, 147, 251, 0.2) !important;
+        0 0 15px color-mix(in srgb, var(--card-system-color, var(--accent)) 25%, transparent) !important;
 }
 
 .hack-card:hover::before {
@@ -200,6 +201,21 @@
     gap: 8px;
     flex-wrap: wrap;
     margin-bottom: 12px;
+}
+
+.hack-card-summary {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.7);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+
+.hack-grid.grid-view .hack-card-summary {
+    display: none;
 }
 
 .loading {
@@ -321,6 +337,12 @@
         gap: 4px;
         margin-bottom: 8px;
     }
+
+    .hack-card-summary {
+        font-size: 12px;
+        -webkit-line-clamp: 2;
+        margin-bottom: 6px;
+    }
     
     .loading {
         padding: 30px 16px;
@@ -330,5 +352,24 @@
     .no-results {
         padding: 40px 16px;
         text-align: center;
+    }
+}
+
+/* Reduced motion: disable hover animations */
+@media (prefers-reduced-motion: reduce) {
+    .hack-card {
+        transition: none !important;
+    }
+
+    .hack-card:hover {
+        transform: none !important;
+    }
+
+    .hack-card::before,
+    .hack-card:hover::before,
+    .hack-card-image::before,
+    .hack-card:hover .hack-card-image::before {
+        transition: none !important;
+        left: -100% !important;
     }
 }

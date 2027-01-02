@@ -230,6 +230,23 @@
     transition: transform var(--anim-duration-normal) var(--anim-easing-smooth);
 }
 
+.filter-active-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--bg-primary);
+    background: var(--primary);
+    border-radius: var(--radius-full, 9999px);
+    margin-left: auto;
+    margin-right: var(--spacing-xs, 4px);
+}
+
 .filter-group.collapsed h4 .collapse-icon {
     transform: rotate(-90deg);
 }
@@ -577,4 +594,23 @@
         width: 6px;
         height: 6px;
     }
+}
+
+.filter-group h4:focus-visible,
+.filter-option input:focus-visible,
+.mobile-filter-close:focus-visible,
+.tag-chip:focus-visible,
+.curated-section [role="button"]:focus-visible,
+.hack-grid [role="button"]:focus-visible,
+#detailTitle:focus-visible,
+.detail-panel button:focus-visible,
+.detail-panel a[href]:focus-visible,
+#floatingCloseBtn:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+}
+
+/* Keep the artwork-only focus indicator inside the clipped card. */
+.hack-grid.grid-view .hack-card[role="button"]:focus-visible {
+    outline-offset: -4px;
 }

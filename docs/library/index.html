@@ -100,7 +100,7 @@
             <aside class="sidebar">
                 <div class="sidebar-header">
                     <h3 style="margin: 0; color: var(--text-primary); font-size: 1.1rem;">Filters</h3>
-                    <button class="sidebar-toggle" id="sidebarToggle">
+                    <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle filters" aria-expanded="true">
                         <i data-lucide="chevron-down" width="16" height="16" class="collapse-icon"></i>
                     </button>
                 </div>
@@ -108,7 +108,7 @@
                 <div class="search-section">
                     <div class="search-wrapper">
                         <i data-lucide="search" class="search-icon" width="20" height="20"></i>
-                        <input type="text" id="searchInput" placeholder="Search hacks..." class="search-input">
+                        <input type="text" id="searchInput" aria-label="Search hacks" placeholder="Search hacks..." class="search-input" autocomplete="off">
                     </div>
                 </div>
                 
@@ -218,9 +218,18 @@
             </aside>
             
             <main class="main-content">
+                <div id="curatedSections"></div>
+
                 <div class="results-header">
                     <span id="resultsCount">Loading...</span>
                     <div class="header-actions">
+                        <select id="sortSelect" class="sort-select" aria-label="Sort hacks" autocomplete="off">
+                            <option value="recent" selected>Recent</option>
+                            <option value="top-rated">Top Rated</option>
+                            <option value="title-az">Title A-Z</option>
+                            <option value="title-za">Title Z-A</option>
+                            <option value="system">System</option>
+                        </select>
                         <button id="clearFilters" class="clear-btn" title="Clear all filters">
                             <i data-lucide="filter-x" width="16" height="16"></i>
                         </button>
@@ -229,6 +238,8 @@
                         </button>
                     </div>
                 </div>
+
+                <div id="filterBar" class="filter-bar"></div>
                 
                 <div id="hackGrid" class="hack-grid">
                     <div class="loading">Loading ROM hacks...</div>
@@ -246,7 +257,7 @@
     
     <!-- Detail Panel -->
     <div id="detailOverlay" class="detail-overlay"></div>
-    <div id="detailPanel" class="detail-panel">
+    <div id="detailPanel" class="detail-panel" role="dialog" aria-labelledby="detailTitle" aria-owns="floatingCloseBtn">
         <div class="collapsed-content">
             <div class="collapsed-header">
                 <img id="collapsedImage" class="collapsed-image" alt="">
@@ -261,7 +272,7 @@
             <div class="detail-header">
                 <div id="detailBanner" class="detail-banner"></div>
                 <div class="detail-title">
-                    <h2 id="detailTitle"></h2>
+                    <h2 id="detailTitle" tabindex="-1"></h2>
                     <div class="detail-meta">
                         <span id="detailAuthor"></span>
                         <span id="detailPlaytime"></span>
@@ -343,7 +354,7 @@
         <button class="floating-btn filter-btn" id="floatingFilterBtn" title="Toggle Filters">
             <i data-lucide="filter" width="20" height="20"></i>
         </button>
-        <button class="floating-btn close-btn" id="floatingCloseBtn" title="Close Detail Panel" style="display: none;">
+        <button class="floating-btn close-btn" id="floatingCloseBtn" title="Close Detail Panel" aria-label="Close Detail Panel" aria-controls="detailPanel" style="display: none;">
             <i data-lucide="x" width="20" height="20"></i>
         </button>
         <button class="floating-btn back-to-top shimmer-on-hover" id="backToTop" title="Back to Top">
@@ -404,6 +415,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.js" defer></script>
 
-    <script type="module" src="../assets/js/modules/library-app.js?v=4"></script>
+    <script type="module" src="../assets/js/modules/library-app.js?v=5"></script>
 </body>
 </html>

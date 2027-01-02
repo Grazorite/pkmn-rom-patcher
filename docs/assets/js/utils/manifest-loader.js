@@ -47,7 +47,10 @@ export class ManifestLoader {
                     
                     if (response.ok) {
                         const data = await response.json();
-                        return Array.isArray(data) ? data : [];
+                        if (!Array.isArray(data)) {
+                            throw new Error('Invalid manifest: expected an array');
+                        }
+                        return data;
                     }
                     
                     // Skip 503 errors (service worker issues) and try next path
@@ -67,7 +70,7 @@ export class ManifestLoader {
         }
         
         // All attempts failed - throw error instead of returning empty array
-        throw new Error('HTTP 503: Service worker manifest loading failed');
+        throw new Error('Unable to load a valid manifest');
     }
 
     getManifestPaths() {
